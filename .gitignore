@@ -1,0 +1,28 @@
+# Dependencies and transient compiler output
+node_modules/
+.build/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Test results and profiling data
+.artifacts/
+.coverage-raw/
+.perf-raw/
+coverage/
+coverage.json
+reports/
+test-results/
+playwright-report/
+*.log
+*.xml
+
+# Local configuration and editor files
+.env
+.env.*
+.vscode/
+.idea/
+.DS_Store
+*.zip

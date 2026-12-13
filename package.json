@@ -1,0 +1,23 @@
+{
+  "name": "device-health-card",
+  "version": "0.6.0",
+  "private": true,
+  "description": "Device-centric Home Assistant diagnostic dashboard card",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.16.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/build.mjs",
+    "test:unit": "node --experimental-strip-types --test tests/unit/*.test.ts",
+    "test:browser": "python -m pytest -q -m \"not performance\"",
+    "test:performance": "python -m pytest -q -m performance",
+    "test": "npm run typecheck && npm run build && npm run test:unit && python -m pytest -q",
+    "validate:repository": "node scripts/validate-repository.mjs"
+  },
+  "devDependencies": {
+    "typescript": "5.8.3"
+  }
+}

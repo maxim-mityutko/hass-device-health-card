@@ -1,0 +1,27 @@
+name: HACS validation
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  packaging:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run validate:repository
+      - run: node --check dist/device-health-card.js
+  official-hacs:
+    # The official HACS service only supports public repositories.
+    if: ${{ github.event.repository.private == false }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate HACS dashboard plugin
+        uses: hacs/action@main
+        with:
+          category: plugin
