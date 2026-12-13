@@ -27,7 +27,7 @@ A configurable Home Assistant dashboard (Lovelace) card for monitoring the healt
 
 Click the badge below to open the repository directly in HACS on your Home Assistant instance:
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=maxim0mityutko&repository=hass-device-health-card&category=plugin)
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=maxim-mityutko&repository=hass-device-health-card&category=plugin)
 
 ### Option 2: Add Custom Repository manually in HACS
 
