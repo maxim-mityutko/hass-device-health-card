@@ -23,15 +23,26 @@ A configurable Home Assistant dashboard (Lovelace) card for monitoring the healt
 
 ### HACS
 
-The project is packaged for installation as a HACS custom dashboard repository once it is published publicly. It is not currently listed in the default HACS store.
+### Option 1: Direct link (My Home Assistant)
 
-1. Open HACS in Home Assistant.
-2. Open the menu and choose **Custom repositories**.
-3. Enter the public GitHub repository URL and select **Dashboard** as its type.
-4. Add the repository, open Device Health Card and select **Download**.
-5. Refresh Home Assistant. For dashboards with YAML-managed resources, register `/hacsfiles/device-health-card/device-health-card.js` as a JavaScript module yourself if HACS has not registered it.
+Click the badge below to open the repository directly in HACS on your Home Assistant instance:
 
-Use a repository named `device-health-card` for the resource path above. HACS requires a [public GitHub repository](https://hacs.xyz/docs/faq/private_repositories/); private repositories cannot be installed via HACS. Use manual installation during private development. If upgrading from a manual installation to HACS, remove the old manual resource to avoid loading two copies.
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=maxim0mityutko&repository=hass-device-health-card&category=plugin)
+
+### Option 2: Add Custom Repository manually in HACS
+
+1. Open **HACS** in your Home Assistant instance.
+2. Click the three-dots menu (**⋮**) in the top right corner and select **Custom repositories**.
+3. Enter the repository URL:
+
+    ```text
+    https://github.com/maxim-mityutko/hass-device-health-card
+    ```
+
+4. Select **Dashboard** (or *Plugin*) as the category.
+5. Click **Add**.
+6. Search for **Device Health Card** in HACS, click on it, and select **Download**.
+7. Refresh your browser (or press `Ctrl + F5`) when prompted.
 
 ### Manual installation
 
