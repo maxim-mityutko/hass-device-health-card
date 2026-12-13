@@ -1,4 +1,5 @@
 import pytest
+from playwright.sync_api import expect
 from test_diagnostics import config, mount, reading
 
 
@@ -25,7 +26,7 @@ def test_state_device_class_precedes_registry_and_rematches(page):
 def test_disabled_devices_and_orphan_entities(page):
     mount(page,config(type='number'),devices={'d':{'name':'Device'},'disabled':{'name':'Disabled','disabled_by':'user'}},entities={'sensor.reading':{'device_id':'d'},'sensor.disabled':{'device_id':'disabled'},'sensor.orphan':{'device_id':'no-such-device'},'sensor.unassigned':{} })
     assert page.locator('device-health-card tbody .device').all_inner_texts()==['Device']
-    assert page.locator('device-health-card .summary').inner_text()=='Total: 1'
+    expect(page.locator('device-health-card .summary')).to_have_text('Total: 1', use_inner_text=True)
 
 
 @pytest.mark.parametrize('kind,states,asc,desc',[
