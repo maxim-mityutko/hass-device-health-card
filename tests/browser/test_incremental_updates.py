@@ -1,5 +1,6 @@
 """Deterministic optimization regressions: assert work avoided, not wall-clock speed."""
 import pytest
+from playwright.sync_api import expect
 from test_diagnostics import mount, reading, config
 
 
@@ -14,7 +15,7 @@ def test_only_changed_cell_reformatted_and_dom_preserved(page):
     assert page.evaluate('plan===card._plans[0].cells[0].match && first===root.querySelector("tbody tr")')
     page.evaluate('h={...h,states:{...h.states,"sensor.a":{state:"11",attributes:{}}}};card.hass=h')
     assert page.evaluate('calls')==['11']
-    assert reading(page).all_inner_texts()==['11','20']
+    expect(reading(page)).to_have_text(['11', '20'], use_inner_text=True)
     assert page.evaluate('first===root.querySelector("tbody tr") && second===first.nextElementSibling && header===root.querySelector("thead tr") && button===second.querySelector(".value") && root.activeElement===button')
     page.evaluate('window.before=first.querySelector(".value");h={...h,states:{...h.states,"sensor.a":{...h.states["sensor.a"],last_updated:"now"}}};card.hass=h')
     assert page.evaluate('before===first.querySelector(".value")')
@@ -27,7 +28,7 @@ def test_dynamic_match_gains_loses_and_replaces_candidates(page,mode,field,attr)
     mount(page,cfg,entities={'sensor.reading':{'device_id':'d'},'sensor.other':{'device_id':'d'}},states={'sensor.reading':{'state':'42','attributes':{attr:'match'}},'sensor.other':{'state':'12','attributes':{attr:'no'}}})
     assert reading(page).all_inner_texts()==['42']
     page.evaluate('''attr=>{h={...h,states:{...h.states,'sensor.other':{state:'12',attributes:{[attr]:'match'}}}};card.hass=h}''',attr)
-    assert reading(page).all_inner_texts()==(['Ambiguous'] if mode=='single' else ['42','12'])
+    expect(reading(page)).to_have_text(['Ambiguous'] if mode=='single' else ['42', '12'], use_inner_text=True)
     page.evaluate('''attr=>{h={...h,states:{...h.states,'sensor.reading':{state:'42',attributes:{[attr]:'no'}}}};card.hass=h}''',attr)
     assert reading(page).all_inner_texts()==['12']
     page.evaluate('''attr=>{h={...h,states:{...h.states,'sensor.other':{state:'12',attributes:{[attr]:'no'}}}};card.hass=h}''',attr)
@@ -78,7 +79,7 @@ def test_format_context_invalidates_value_cells_without_state_changes(page):
 def test_static_multiple_labels_and_units_update_on_state_replacement(page):
     cfg={'devices':{'include':['*']},'columns':[{'name':'Reading','type':'number','match_mode':'multiple','entity':'sensor.*'}]}
     mount(page,cfg,entities={'sensor.reading':{'device_id':'d'},'sensor.other':{'device_id':'d'}},states={'sensor.reading':{'state':'42','attributes':{'friendly_name':'Core','unit_of_measurement':'°C'}},'sensor.other':{'state':'12','attributes':{'friendly_name':'Other','unit_of_measurement':'°C'}}})
-    assert reading(page).all_inner_texts()==['42 °C','12 °C']
+    expect(reading(page)).to_have_text(['42 °C', '12 °C'], use_inner_text=True)
     page.evaluate('h={...h,states:{...h.states,"sensor.other":{state:"12",attributes:{friendly_name:"Radio",unit_of_measurement:"K"}}}};card.hass=h')
-    assert reading(page).all_inner_texts()==['42 °C','12 K']
-    assert page.locator('device-health-card .reading-label').all_inner_texts()==['Core','Radio']
+    expect(reading(page)).to_have_text(['42 °C', '12 K'], use_inner_text=True)
+    expect(page.locator('device-health-card .reading-label')).to_have_text(['Core', 'Radio'], use_inner_text=True)

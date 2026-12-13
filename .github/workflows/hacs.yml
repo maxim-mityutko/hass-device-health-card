@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   packaging:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -19,7 +19,7 @@ jobs:
   official-hacs:
     # The official HACS service only supports public repositories.
     if: ${{ github.event.repository.private == false }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Validate HACS dashboard plugin
         uses: hacs/action@main
