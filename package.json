@@ -19,9 +19,12 @@
     "lint": "oxlint --type-aware src",
     "lint:fix": "oxlint --type-aware --fix src",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:browser:ts": "playwright test --config=tests/playwright.config.ts --grep-invert @performance",
+    "test:performance:ts": "playwright test --config=tests/playwright.config.ts --project=chromium --grep @performance"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.0",
     "esbuild": "0.28.2",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
