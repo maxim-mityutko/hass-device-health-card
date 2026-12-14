@@ -1,4 +1,4 @@
-/* Device Health Card v0.6.1 — generated from TypeScript. Do not edit. */
+/* Device Health Card v0.6.2 — generated from TypeScript. Do not edit. */
 'use strict';
 "use strict";
 (() => {
