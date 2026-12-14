@@ -10,14 +10,15 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "node scripts/build.mjs",
+    "build": "npm run typecheck && node scripts/build.mjs",
     "test:unit": "node --experimental-strip-types --test tests/unit/*.test.ts",
     "test:browser": "python -m pytest -q -m \"not performance\"",
     "test:performance": "python -m pytest -q -m performance",
-    "test": "npm run typecheck && npm run build && npm run test:unit && python -m pytest -q",
+    "test": "npm run build && npm run test:unit && python -m pytest -q",
     "validate:repository": "node scripts/validate-repository.mjs"
   },
   "devDependencies": {
-    "typescript": "5.8.3"
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
   }
 }

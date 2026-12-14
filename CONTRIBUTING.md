@@ -29,7 +29,7 @@ npm test                   # typecheck, build, unit and full browser suites
 
 The browser suite uses the compiled distribution, not a mocked implementation. It supplies simulated Home Assistant registries and state objects. Unit tests use Node's native TypeScript type stripping; the strict application type check targets `src/`. Python browser tests are intentionally retained as an independent regression baseline.
 
-The compiler is pinned in `package.json` and `package-lock.json`. `scripts/build.mjs` runs TypeScript and assembles its local module graph into one self-contained IIFE. The only development npm dependency is TypeScript. No build-time dependencies are shipped with the card. This build uses the TypeScript compiler instead of esbuild for now; external npm packages could not be installed in the original migration environment. ESLint/Prettier are not configured yet; strict compiler and unused-symbol checks are enforced. Source is formatted and generated distribution must never be edited directly.
+TypeScript and esbuild are pinned in `package.json` and `package-lock.json`. `npm run build` first performs strict TypeScript checking, then `scripts/build.mjs` bundles `src/index.ts` and its local imports into a self-contained browser IIFE using esbuild. No intermediate compiler output or custom module loader is needed. The bundle preserves the existing ES2022 target and class-field assignment semantics. Both tools are development dependencies; no external runtime dependencies are shipped with the card. ESLint/Prettier are not configured yet; strict compiler and unused-symbol checks are enforced. Source is formatted and generated distribution must never be edited directly.
 
 ## Architecture
 
