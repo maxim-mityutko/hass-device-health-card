@@ -8,8 +8,9 @@ export function sortRows(rows: Row[], columns: Column[], sort: Sort): void {
     rows.sort((a, b) => {
         const x = key(a),
             y = key(b);
-        if (x == null || y == null)
+        if (x == null || y == null) {
             return x == null && y == null ? a.name.localeCompare(b.name) : x == null ? 1 : -1;
+        }
         const cmp =
             typeof x === 'number' && typeof y === 'number'
                 ? x - y

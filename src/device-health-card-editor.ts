@@ -63,7 +63,9 @@ export class DeviceHealthCardEditor extends HTMLElement {
             this._received = signature;
             return;
         }
-        if (signature === this._received && this._emitted === null) return;
+        if (signature === this._received && this._emitted === null) {
+            return;
+        }
         this._received = signature;
         this._emitted = null;
         this._draft = clone(config);
@@ -77,7 +79,9 @@ export class DeviceHealthCardEditor extends HTMLElement {
             this._draft.show_filters = options.show_filters;
             delete this._draft.show_controls;
         }
-        if (this._draft.sort?.by === 'status') this._draft.sort!.by = 'device';
+        if (this._draft.sort?.by === 'status') {
+            this._draft.sort.by = 'device';
+        }
         this._render();
     }
     set hass(hass: HomeAssistant) {
@@ -88,12 +92,24 @@ export class DeviceHealthCardEditor extends HTMLElement {
         const request = integrationMetadata(hass);
         if (request !== this._integrationRequest) {
             this._integrationRequest = request;
-            if (request && !request.result)
-                request.promise!.then(() => {
-                    if (this._integrationRequest === request && this._draft) this._render();
-                });
+            if (request && !request.result) {
+                request
+                    .promise!.then(() => {
+                        if (this._integrationRequest === request && this._draft) {
+                            this._render();
+                        }
+                    })
+                    .catch((error: unknown) => {
+                        console.error(
+                            'Device Health Card: Failed to refresh editor integration metadata',
+                            error,
+                        );
+                    });
+            }
         }
-        if (changed && this._draft) this._render();
+        if (changed && this._draft) {
+            this._render();
+        }
     }
     _panel(key: unknown, title: string, body: HTMLElement, cls = '') {
         const details = el('details', `panel ${cls}`) as Panel;
@@ -104,12 +120,16 @@ export class DeviceHealthCardEditor extends HTMLElement {
     }
     _section(_title: string, hint?: string) {
         const s = el('section');
-        if (hint) s.append(el('p', 'hint', hint));
+        if (hint) {
+            s.append(el('p', 'hint', hint));
+        }
         return s;
     }
     _deviceChoices() {
         const h = this._hass;
-        if (!h?.devices || !h?.entities) return [];
+        if (!h?.devices || !h?.entities) {
+            return [];
+        }
         return deviceInfo(
             h,
             { devices: { include: [{ name: '*' }], exclude: [] } },
@@ -124,7 +144,9 @@ export class DeviceHealthCardEditor extends HTMLElement {
         );
     }
     _deviceDetails(d: DeviceInfo | undefined) {
-        if (!d) return 'Device no longer available';
+        if (!d) {
+            return 'Device no longer available';
+        }
         return [
             d.integrations.length
                 ? d.integrations
@@ -160,8 +182,11 @@ export class DeviceHealthCardEditor extends HTMLElement {
         return actions;
     }
     _change(rebuild = false) {
-        if (rebuild) this._render();
-        else this._refresh();
+        if (rebuild) {
+            this._render();
+        } else {
+            this._refresh();
+        }
         let config;
         try {
             normalize(this._draft);
@@ -170,7 +195,9 @@ export class DeviceHealthCardEditor extends HTMLElement {
             return;
         }
         const signature = JSON.stringify(config);
-        if (signature === (this._emitted ?? this._received)) return;
+        if (signature === (this._emitted ?? this._received)) {
+            return;
+        }
         this._emitted = signature;
         this.dispatchEvent(
             new CustomEvent('config-changed', {
@@ -183,7 +210,9 @@ export class DeviceHealthCardEditor extends HTMLElement {
     _matchedDevices() {
         const h = this._hass,
             d = this._draft.devices;
-        if (!h?.devices || !h?.entities) return null;
+        if (!h?.devices || !h?.entities) {
+            return null;
+        }
         try {
             return deviceInfo(
                 h,
@@ -212,7 +241,9 @@ export class DeviceHealthCardEditor extends HTMLElement {
         ];
     }
     _refresh() {
-        if (!this._error) return;
+        if (!this._error) {
+            return;
+        }
         try {
             normalize(this._draft);
             this._error.hidden = true;
@@ -220,8 +251,9 @@ export class DeviceHealthCardEditor extends HTMLElement {
             this._error.hidden = false;
             this._error.textContent = `${(e as Error).message}. Changes are not applied until the configuration is valid.`;
         }
-        if (this._sortSelect)
+        if (this._sortSelect) {
             setOptions(this._sortSelect, this._sortOptions(), this._draft.sort?.by ?? 'device');
+        }
         const devices = this._matchedDevices();
         const metadata = usableMetadata(this, this._integrationRequest);
         this._deviceCount.textContent =
@@ -269,7 +301,9 @@ export class DeviceHealthCardEditor extends HTMLElement {
     }
     _sampleOptions(devices: DeviceInfo[] | null): PickerOption<EntitySelector>[] {
         const opts: PickerOption<EntitySelector>[] = [];
-        if (!devices) return opts;
+        if (!devices) {
+            return opts;
+        }
         for (const d of [...devices].sort((a, b) => a.name.localeCompare(b.name))) {
             for (const e of [...d.entries].sort((a, b) => a.entity_id.localeCompare(b.entity_id))) {
                 const name = e.original_name || e.name;
@@ -285,13 +319,14 @@ export class DeviceHealthCardEditor extends HTMLElement {
                 ]
                     .filter(Boolean)
                     .join(' ');
-                if (name)
+                if (name) {
                     opts.push({
                         value: { name, domain },
                         name: `${name} (match by name)`,
                         details,
                         search,
                     });
+                }
                 opts.push({
                     value: { entity: e.entity_id },
                     name: `${e.entity_id} (exact ID)`,
@@ -315,12 +350,16 @@ export class DeviceHealthCardEditor extends HTMLElement {
         const rows = (Object.entries(rule) as [K, Pattern][]).flatMap(([key, value]) =>
             (Array.isArray(value) ? value : [value]).map((pattern) => ({ key, pattern })),
         );
-        if (!rows.length) rows.push({ key: shortcut, pattern: '' });
+        if (!rows.length) {
+            rows.push({ key: shortcut, pattern: '' });
+        }
         // Preserve the existing selector schema: alternatives of the same key are ORed.
         const commit = (rebuild: boolean) => {
             const grouped = new Map<K, string[]>();
             for (const { key, pattern } of rows) {
-                if (!grouped.has(key)) grouped.set(key, []);
+                if (!grouped.has(key)) {
+                    grouped.set(key, []);
+                }
                 grouped.get(key)!.push(pattern);
             }
             update(
@@ -418,13 +457,14 @@ export class DeviceHealthCardEditor extends HTMLElement {
                         },
                     ),
                 );
-            } else
+            } else {
                 line.append(
                     input('Pattern', row.pattern, (v) => {
                         row.pattern = v;
                         commit(false);
                     }),
                 );
+            }
             line.append(
                 button(
                     'Remove field',
@@ -437,7 +477,9 @@ export class DeviceHealthCardEditor extends HTMLElement {
                 ),
             );
             box.append(line);
-            if (customPattern) box.append(customPattern);
+            if (customPattern) {
+                box.append(customPattern);
+            }
         });
         box.append(
             button(
@@ -483,7 +525,7 @@ export class DeviceHealthCardEditor extends HTMLElement {
                 );
                 box.append(line);
                 section.append(box);
-            } else
+            } else {
                 section.append(
                     this._rule(
                         rule,
@@ -499,6 +541,7 @@ export class DeviceHealthCardEditor extends HTMLElement {
                         },
                     ),
                 );
+            }
         });
         const picker = this._devicePicker(
             (id) => {
@@ -535,16 +578,18 @@ export class DeviceHealthCardEditor extends HTMLElement {
             c.match ?? [
                 Object.fromEntries(
                     entityKeys
-                        .filter(
-                            (k) => k !== 'name' && c[k as Exclude<EntityKey, 'name'>] !== undefined,
-                        )
+                        .filter((k) => k !== 'name' && c[k] !== undefined)
                         .map((k) => [k, c[k as Exclude<EntityKey, 'name'>]]),
                 ),
             ]
         );
     }
     _writeRules(c: DraftColumn, rules: (EntitySelector | string)[]) {
-        for (const k of entityKeys) if (k !== 'name') delete c[k as Exclude<EntityKey, 'name'>];
+        for (const k of entityKeys) {
+            if (k !== 'name') {
+                delete c[k];
+            }
+        }
         c.match = rules;
     }
     _materializeIds() {
@@ -569,7 +614,9 @@ export class DeviceHealthCardEditor extends HTMLElement {
                 'Remove',
                 () => {
                     this._materializeIds();
-                    if (this._draft.sort?.by === c.id) this._draft.sort!.by = 'device';
+                    if (this._draft.sort?.by === c.id) {
+                        this._draft.sort!.by = 'device';
+                    }
                     cols.splice(index, 1);
                     this._change(true);
                 },
@@ -600,7 +647,9 @@ export class DeviceHealthCardEditor extends HTMLElement {
                         delete c.bar;
                         delete c.decimals;
                     }
-                    if (v !== 'fault') delete c.alert_state;
+                    if (v !== 'fault') {
+                        delete c.alert_state;
+                    }
                     this._change(true);
                 },
             ),
@@ -621,7 +670,7 @@ export class DeviceHealthCardEditor extends HTMLElement {
                 },
             ),
         );
-        if (c.match_mode === 'multiple')
+        if (c.match_mode === 'multiple') {
             matching.append(
                 select(
                     'Multiple entity layout',
@@ -637,6 +686,7 @@ export class DeviceHealthCardEditor extends HTMLElement {
                     },
                 ),
             );
+        }
         box.append(matching);
         box.append(
             check('Required sensor (flag if missing)', c.required === true, (v) => {
@@ -644,7 +694,7 @@ export class DeviceHealthCardEditor extends HTMLElement {
                 this._change();
             }),
         );
-        if (c.type === 'fault')
+        if (c.type === 'fault') {
             box.append(
                 select(
                     'Fault when state is',
@@ -659,14 +709,18 @@ export class DeviceHealthCardEditor extends HTMLElement {
                     },
                 ),
             );
+        }
         if (c.type === 'number') {
             box.append(
                 input(
                     'Decimal places (blank = HA default)',
                     c.decimals,
                     (v) => {
-                        if (v === null) delete c.decimals;
-                        else c.decimals = v;
+                        if (v === null) {
+                            delete c.decimals;
+                        } else {
+                            c.decimals = v;
+                        }
                         this._change();
                     },
                     'number',
@@ -674,18 +728,21 @@ export class DeviceHealthCardEditor extends HTMLElement {
             );
             box.append(
                 check('Color by warning / critical thresholds', !!c.thresholds, (v) => {
-                    if (v) c.thresholds = { warning: null, critical: null };
-                    else delete c.thresholds;
+                    if (v) {
+                        c.thresholds = { warning: null, critical: null };
+                    } else {
+                        delete c.thresholds;
+                    }
                     this._change(true);
                 }),
             );
             if (c.thresholds) {
                 const g = el('div', 'grid');
-                for (const k of ['warning', 'critical'] as const)
+                for (const k of ['warning', 'critical'] as const) {
                     g.append(
                         input(
                             k === 'warning' ? 'Warning ≥' : 'Critical ≥',
-                            c.thresholds![k],
+                            c.thresholds[k],
                             (v) => {
                                 c.thresholds![k] = v;
                                 this._change();
@@ -693,6 +750,7 @@ export class DeviceHealthCardEditor extends HTMLElement {
                             'number',
                         ),
                     );
+                }
                 box.append(
                     g,
                     el('p', 'hint', 'Use limits appropriate for the device and reported unit.'),
@@ -700,18 +758,21 @@ export class DeviceHealthCardEditor extends HTMLElement {
             }
             box.append(
                 check('Show progress bar', !!c.bar, (v) => {
-                    if (v) c.bar = { min: 0, max: 100 };
-                    else delete c.bar;
+                    if (v) {
+                        c.bar = { min: 0, max: 100 };
+                    } else {
+                        delete c.bar;
+                    }
                     this._change(true);
                 }),
             );
             if (c.bar) {
                 const g = el('div', 'grid');
-                for (const k of ['min', 'max'] as const)
+                for (const k of ['min', 'max'] as const) {
                     g.append(
                         input(
                             k === 'min' ? 'Bar minimum' : 'Bar maximum',
-                            c.bar![k],
+                            c.bar[k],
                             (v) => {
                                 c.bar![k] = v;
                                 this._change();
@@ -719,6 +780,7 @@ export class DeviceHealthCardEditor extends HTMLElement {
                             'number',
                         ),
                     );
+                }
                 box.append(g);
             }
         }
@@ -772,8 +834,11 @@ export class DeviceHealthCardEditor extends HTMLElement {
                         (!Object.keys(r).length ||
                             (Object.keys(r).length === 1 && r.entity === '')),
                 );
-                if (empty !== -1) rules[empty] = rule;
-                else rules.push(rule);
+                if (empty !== -1) {
+                    rules[empty] = rule;
+                } else {
+                    rules.push(rule);
+                }
                 this._writeRules(c, rules);
                 this._change(true);
             },
@@ -800,10 +865,15 @@ export class DeviceHealthCardEditor extends HTMLElement {
     }
     _render() {
         const d = this._draft;
-        if (!d) return;
+        if (!d) {
+            return;
+        }
         for (const panel of this._root.querySelectorAll<Panel>('details.panel')) {
-            if (panel.open) this._expanded.add(panel._panelKey);
-            else this._expanded.delete(panel._panelKey);
+            if (panel.open) {
+                this._expanded.add(panel._panelKey);
+            } else {
+                this._expanded.delete(panel._panelKey);
+            }
         }
         this._coverage = [];
         this._sortSelect = null;
@@ -822,13 +892,14 @@ export class DeviceHealthCardEditor extends HTMLElement {
             ['show_summary', 'Show device count'],
             ['show_search', 'Show search'],
             ['show_filters', 'Show filters'],
-        ] as [keyof Visibility, string][])
+        ] as [keyof Visibility, string][]) {
             checks.append(
                 check(label, d[key] !== false, (v) => {
                     d[key] = v;
                     this._change();
                 }),
             );
+        }
         general.append(checks);
         const sort = el('div', 'grid');
         const by = select(
@@ -894,7 +965,9 @@ export class DeviceHealthCardEditor extends HTMLElement {
                     this._materializeIds();
                     const used = new Set(d.columns.map((c) => c.id));
                     let n = d.columns.length;
-                    while (used.has(`column_${n}`)) n++;
+                    while (used.has(`column_${n}`)) {
+                        n++;
+                    }
                     const column: DraftColumn = {
                         id: `column_${n}`,
                         name: 'New column',

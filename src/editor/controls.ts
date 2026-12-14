@@ -32,7 +32,9 @@ export function input(
     const i = el('input');
     i.type = type;
     i.value = (value ?? '') as string;
-    if (type === 'number') i.step = 'any';
+    if (type === 'number') {
+        i.step = 'any';
+    }
     i.addEventListener('change', () =>
         type === 'number'
             ? (change as (v: number | null) => void)(i.value === '' ? null : Number(i.value))
