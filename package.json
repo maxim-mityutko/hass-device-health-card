@@ -21,11 +21,19 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:browser:ts": "playwright test --config=tests/playwright.config.ts --grep-invert @performance",
-    "test:performance:ts": "playwright test --config=tests/playwright.config.ts --project=chromium --grep @performance"
+    "test:performance:ts": "playwright test --config=tests/playwright.config.ts --project=chromium --grep @performance",
+    "test:coverage": "npm run typecheck && node scripts/coverage-run.mjs && node scripts/coverage-check.mjs",
+    "coverage:check": "node scripts/coverage-check.mjs",
+    "coverage:baseline": "node scripts/coverage-check.mjs --record-baseline"
   },
   "devDependencies": {
     "@playwright/test": "1.66.0",
     "esbuild": "0.28.2",
+    "istanbul-lib-coverage": "3.2.2",
+    "istanbul-lib-instrument": "6.0.3",
+    "istanbul-lib-report": "3.0.1",
+    "istanbul-lib-source-maps": "5.0.6",
+    "istanbul-reports": "3.2.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "prettier": "3.10.2",

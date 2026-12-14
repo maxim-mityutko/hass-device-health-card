@@ -1,0 +1,23 @@
+{
+  "minimum": {
+    "statements": 98.8,
+    "branches": 94.4,
+    "functions": 100,
+    "lines": 99.8
+  },
+  "files": {
+    "src/config.ts": {
+      "branches": 100
+    },
+    "src/core/diagnostics.ts": {
+      "branches": 98.6
+    }
+  },
+  "targets": {
+    "statements": 95,
+    "branches": 90,
+    "functions": 100,
+    "lines": 95,
+    "criticalBranches": 100
+  }
+}
