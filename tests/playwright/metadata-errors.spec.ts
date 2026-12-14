@@ -50,6 +50,7 @@ for (const scenario of scenarios) {
                 scenario,
             ),
         ]);
-        expect(message.text()).toContain('Synthetic refresh failure');
+        const error = await message.args()[1].evaluate((value: Error) => value.message);
+        expect(error).toBe('Synthetic refresh failure');
     });
 }
