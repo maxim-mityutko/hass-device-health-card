@@ -33,19 +33,27 @@
   var globCache = /* @__PURE__ */ new Map();
   var globCacheLimit = 512;
   var glob = (value, pattern) => {
-    if (value == null) return false;
+    if (typeof value !== "string") {
+      return false;
+    }
     let regex = globCache.get(pattern);
     if (!regex) {
-      regex = new RegExp(
-        "^" + [...pattern].map(
-          (c) => c === "*" ? ".*" : c === "?" ? "." : c.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")
-        ).join("") + "$",
-        "i"
-      );
-      if (globCache.size >= globCacheLimit) globCache.delete(globCache.keys().next().value);
+      const source = pattern.replace(/[\\^$.*+?()[\]{}|]/g, (char) => {
+        if (char === "*") {
+          return ".*";
+        }
+        if (char === "?") {
+          return ".";
+        }
+        return "\\" + char;
+      });
+      regex = new RegExp("^" + source + "$", "i");
+      if (globCache.size >= globCacheLimit) {
+        globCache.delete(globCache.keys().next().value);
+      }
       globCache.set(pattern, regex);
     }
-    return regex.test(String(value));
+    return regex.test(value);
   };
   var matches = (values, patterns) => values.some((v) => (Array.isArray(patterns) ? patterns : [patterns]).some((p) => glob(v, p)));
   var patternOK = (x) => typeof x === "string" && x.length > 0 || Array.isArray(x) && x.length > 0 && x.every((p) => typeof p === "string" && p.length > 0);
