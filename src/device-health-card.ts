@@ -1,23 +1,36 @@
-import { DEFAULT_COLUMNS } from "./constants.ts";
-import { normalize } from "./config.ts";
-import { deviceInfo } from "./services/device-registry.ts";
-import { integrationMetadata, usableMetadata } from "./services/integration-metadata.ts";
-import { makePlan, sameRefs, updatePlan } from "./core/update-plan.ts";
-import { renderCell } from "./rendering/cells.ts";
-import { predicates, matchesSearch } from "./core/filtering.ts";
-import { sortRows } from "./core/sorting.ts";
-import { el, icon } from "./rendering/dom.ts";
-import { CSS } from "./rendering/styles.ts";
-import type { MetadataOwner, MetadataRequest, Filter, CardConfig, HomeAssistant, Sort, Row, DeviceInfo, DevicePlan } from "./types.ts";
+import { DEFAULT_COLUMNS } from './constants.ts';
+import { normalize } from './config.ts';
+import { deviceInfo } from './services/device-registry.ts';
+import { integrationMetadata, usableMetadata } from './services/integration-metadata.ts';
+import { makePlan, sameRefs, updatePlan } from './core/update-plan.ts';
+import { renderCell } from './rendering/cells.ts';
+import { predicates, matchesSearch } from './core/filtering.ts';
+import { sortRows } from './core/sorting.ts';
+import { el, icon } from './rendering/dom.ts';
+import { CSS } from './rendering/styles.ts';
+import type {
+    MetadataOwner,
+    MetadataRequest,
+    Filter,
+    CardConfig,
+    HomeAssistant,
+    Sort,
+    Row,
+    DeviceInfo,
+    DevicePlan,
+} from './types.ts';
 export class DeviceHealthCard extends HTMLElement {
-    _confirmedMetadata?: MetadataOwner["_confirmedMetadata"];
+    _confirmedMetadata?: MetadataOwner['_confirmedMetadata'];
     private _query: string;
     private _filter: Filter;
     private _expandedCells: Set<string>;
-    private _renderedRows: Map<string, {
-        tr: HTMLTableRowElement;
-        row: Row | null;
-    }>;
+    private _renderedRows: Map<
+        string,
+        {
+            tr: HTMLTableRowElement;
+            row: Row | null;
+        }
+    >;
     private _headerKey: string | null;
     private _config?: CardConfig;
     private _visibilityConfig?: CardConfig;
@@ -59,14 +72,14 @@ export class DeviceHealthCard extends HTMLElement {
         this._card = el('ha-card');
         this.shadowRoot!.append(style, this._card);
         this._header = el('div', 'header');
-        const heading = this._heading = el('div', 'heading');
+        const heading = (this._heading = el('div', 'heading'));
         this._title = el('span');
         heading.append(icon('mdi:heart-pulse'), this._title);
         this._summary = el('div', 'summary');
         this._summary.setAttribute('aria-label', 'Device count');
         this._header.append(heading, this._summary);
         this._controls = el('div', 'controls');
-        const search = this._search = el('label', 'search');
+        const search = (this._search = el('label', 'search'));
         this._input = el('input');
         this._input.type = 'search';
         this._input.placeholder = 'Search devices, areas…';
@@ -78,13 +91,21 @@ export class DeviceHealthCard extends HTMLElement {
         search.append(icon('mdi:magnify'), this._input);
         this._filters = el('div', 'filters');
         this._filterButtons = new Map();
-        for (const [id, label] of [['all', 'All'], ['issues', 'Issues'], ['critical', 'Critical'], ['unknown', 'Unknown']] as [
-            Filter,
-            string
-        ][]) {
+        for (const [id, label] of [
+            ['all', 'All'],
+            ['issues', 'Issues'],
+            ['critical', 'Critical'],
+            ['unknown', 'Unknown'],
+        ] as [Filter, string][]) {
             const b = el('button', 'filter', label);
             b.type = 'button';
-            b.title = { all: 'All selected devices', issues: 'At least one warning, critical or unknown sensor finding', critical: 'At least one critical threshold or active fault', unknown: 'At least one unavailable, unknown, ambiguous, invalid or required missing sensor' }[id];
+            b.title = {
+                all: 'All selected devices',
+                issues: 'At least one warning, critical or unknown sensor finding',
+                critical: 'At least one critical threshold or active fault',
+                unknown:
+                    'At least one unavailable, unknown, ambiguous, invalid or required missing sensor',
+            }[id];
             b.addEventListener('click', () => {
                 this._filter = id;
                 this._renderTable();
@@ -104,26 +125,44 @@ export class DeviceHealthCard extends HTMLElement {
         this._metadataNotice = el('div', 'metadata-notice');
         this._metadataNotice.hidden = true;
         this._metadataNotice.setAttribute('role', 'status');
-        this._card.append(this._header, this._controls, this._metadataNotice, this._scroll, this._message);
+        this._card.append(
+            this._header,
+            this._controls,
+            this._metadataNotice,
+            this._scroll,
+            this._message,
+        );
     }
     static getConfigElement() {
         return document.createElement('device-health-card-editor');
     }
     static getStubConfig() {
-        return { title: 'Device Health', devices: { include: [{ manufacturer: 'Shelly' }] }, columns: DEFAULT_COLUMNS.map(c => ({ ...c })) };
+        return {
+            title: 'Device Health',
+            devices: { include: [{ manufacturer: 'Shelly' }] },
+            columns: DEFAULT_COLUMNS.map((c) => ({ ...c })),
+        };
     }
     setConfig(config: unknown) {
         const previous = this._config;
         this._config = normalize(config);
         this._expandedCells.clear();
         // Hidden filters use the configured default, not a previously selected UI filter.
-        if (!previous || previous.default_filter !== this._config.default_filter || !this._config.show_filters || !previous.show_filters)
+        if (
+            !previous ||
+            previous.default_filter !== this._config.default_filter ||
+            !this._config.show_filters ||
+            !previous.show_filters
+        )
             this._filter = this._config.default_filter;
         if (!this._config.show_search) {
             this._query = '';
             this._input.value = '';
         }
-        this._needsIntegration = [...this._config.devices.include, ...this._config.devices.exclude].some(r => r.integration !== undefined);
+        this._needsIntegration = [
+            ...this._config.devices.include,
+            ...this._config.devices.exclude,
+        ].some((r) => r.integration !== undefined);
         this._sort = { ...this._config.sort };
         this._registry = null;
         this._rows = [];
@@ -157,8 +196,7 @@ export class DeviceHealthCard extends HTMLElement {
         return { columns: 12, min_columns: 6, rows: 'auto' };
     }
     _update() {
-        if (!this._config)
-            return;
+        if (!this._config) return;
         const { title, show_header, show_summary, show_search, show_filters } = this._config;
         if (this._visibilityConfig !== this._config) {
             this._visibilityConfig = this._config;
@@ -194,23 +232,38 @@ export class DeviceHealthCard extends HTMLElement {
             this._registry = null;
             this._scroll.hidden = true;
             this._message.hidden = false;
-            this._message.textContent = 'Integration metadata unavailable. Check Home Assistant permissions or reload the dashboard.';
+            this._message.textContent =
+                'Integration metadata unavailable. Check Home Assistant permissions or reload the dashboard.';
             return;
         }
-        const notice = needsIntegration && metadata && !metadata.failed && this._integrationRequest?.result !== metadata;
-        if (this._metadataNotice.hidden === Boolean(notice))
-            this._metadataNotice.hidden = !notice;
+        const notice =
+            needsIntegration &&
+            metadata &&
+            !metadata.failed &&
+            this._integrationRequest?.result !== metadata;
+        if (this._metadataNotice.hidden === Boolean(notice)) this._metadataNotice.hidden = !notice;
         if (notice) {
-            const message = this._integrationRequest?.result?.failed ? 'Integration refresh failed; using cached integration metadata.' : 'Refreshing integration metadata; using cached integration metadata.';
+            const message = this._integrationRequest?.result?.failed
+                ? 'Integration refresh failed; using cached integration metadata.'
+                : 'Refreshing integration metadata; using cached integration metadata.';
             if (this._metadataNotice.textContent !== message)
                 this._metadataNotice.textContent = message;
         }
-        const registry = [h.devices, h.entities, h.areas, h.labels, metadata, h.language, h.locale, h.localize];
+        const registry = [
+            h.devices,
+            h.entities,
+            h.areas,
+            h.labels,
+            metadata,
+            h.language,
+            h.locale,
+            h.localize,
+        ];
         const rebuild = !this._registry || !sameRefs(registry, this._registry);
         if (rebuild) {
             this._devices = deviceInfo(h, this._config, metadata);
             this._registry = registry;
-            this._plans = this._devices.map(d => makePlan(d, this._config!.columns, h.states));
+            this._plans = this._devices.map((d) => makePlan(d, this._config!.columns, h.states));
         }
         // Formatters can depend on locale and unit preferences even when states are unchanged.
         const format = [h.formatEntityState, h.language, h.locale, h.config?.unit_system];
@@ -218,28 +271,26 @@ export class DeviceHealthCard extends HTMLElement {
         this._format = format;
         let changed = rebuild;
         for (const plan of this._plans)
-            if (updatePlan(plan, this._config.columns, h, formatChanged))
-                changed = true;
-        if (!changed)
-            return;
-        this._rows = this._plans.map(p => p.row!);
+            if (updatePlan(plan, this._config.columns, h, formatChanged)) changed = true;
+        if (!changed) return;
+        this._rows = this._plans.map((p) => p.row!);
         this._renderTable();
     }
     _renderTable() {
-        if (!this._config || !this._registry)
-            return;
+        if (!this._config || !this._registry) return;
         const rows = this._rows ?? [];
         const summary = `Total: ${rows.length}`;
         if (this._summary.textContent !== summary)
             this._summary.replaceChildren(el('span', 'pill neutral', summary));
         for (const [key, b] of this._filterButtons) {
-            const pressed = String(key === this._filter), text = `${key[0].toUpperCase() + key.slice(1)} (${rows.filter(predicates[key]).length})`;
-            if (b.getAttribute('aria-pressed') !== pressed)
-                b.setAttribute('aria-pressed', pressed);
-            if (b.textContent !== text)
-                b.textContent = text;
+            const pressed = String(key === this._filter),
+                text = `${key[0].toUpperCase() + key.slice(1)} (${rows.filter(predicates[key]).length})`;
+            if (b.getAttribute('aria-pressed') !== pressed) b.setAttribute('aria-pressed', pressed);
+            if (b.textContent !== text) b.textContent = text;
         }
-        const filtered = rows.filter(r => predicates[this._filter](r) && matchesSearch(r, this._query));
+        const filtered = rows.filter(
+            (r) => predicates[this._filter](r) && matchesSearch(r, this._query),
+        );
         const columns = this._config.columns;
         const headers = [{ id: 'device', name: 'Device' }, ...columns];
         const selected = this._sort.by;
@@ -247,19 +298,30 @@ export class DeviceHealthCard extends HTMLElement {
         const headerKey = JSON.stringify(this._sort);
         if (this._headerKey !== headerKey) {
             const hr = el('tr');
-            headers.forEach(c => {
+            headers.forEach((c) => {
                 const th = el('th');
                 th.scope = 'col';
                 const active = selected === c.id;
-                th.setAttribute('aria-sort', active ? (this._sort.direction === 'asc' ? 'ascending' : 'descending') : 'none');
+                th.setAttribute(
+                    'aria-sort',
+                    active ? (this._sort.direction === 'asc' ? 'ascending' : 'descending') : 'none',
+                );
                 const b = el('button', '', c.name);
                 b.type = 'button';
                 if (active) {
-                    b.setAttribute('aria-label', c.name + (this._sort.direction === 'asc' ? ' ↑' : ' ↓'));
-                    b.append(icon(this._sort.direction === 'asc' ? 'mdi:arrow-up' : 'mdi:arrow-down'));
+                    b.setAttribute(
+                        'aria-label',
+                        c.name + (this._sort.direction === 'asc' ? ' ↑' : ' ↓'),
+                    );
+                    b.append(
+                        icon(this._sort.direction === 'asc' ? 'mdi:arrow-up' : 'mdi:arrow-down'),
+                    );
                 }
                 b.addEventListener('click', () => {
-                    this._sort = { by: c.id, direction: active && this._sort.direction === 'asc' ? 'desc' : 'asc' };
+                    this._sort = {
+                        by: c.id,
+                        direction: active && this._sort.direction === 'asc' ? 'desc' : 'asc',
+                    };
                     this._renderTable();
                     this._thead.querySelectorAll('button')[headers.indexOf(c)]?.focus();
                 });
@@ -271,7 +333,7 @@ export class DeviceHealthCard extends HTMLElement {
         }
         // Reconcile visible rows by registry ID; only changed cells are rebuilt.
         // Remove hidden rows from the cache so filtering does not retain detached DOM.
-        const visible = new Set(filtered.map(r => r.id));
+        const visible = new Set(filtered.map((r) => r.id));
         for (const [id, item] of this._renderedRows)
             if (!visible.has(id)) {
                 item.tr.remove();
@@ -283,19 +345,28 @@ export class DeviceHealthCard extends HTMLElement {
             if (!item) {
                 const tr = el('tr');
                 tr.append(el('td'));
-                for (let i = 0; i < columns.length; i++)
-                    tr.append(el('td'));
+                for (let i = 0; i < columns.length; i++) tr.append(el('td'));
                 item = { tr, row: null };
                 this._renderedRows.set(r.id, item);
             }
             const { tr, row: previous } = item;
             if (previous !== r) {
-                if (!previous || previous.name !== r.name || previous.area !== r.area || JSON.stringify(previous.integrations) !== JSON.stringify(r.integrations)) {
-                    const device = tr.children[0] as HTMLElement, cell = el('div', 'device-cell');
+                if (
+                    !previous ||
+                    previous.name !== r.name ||
+                    previous.area !== r.area ||
+                    JSON.stringify(previous.integrations) !== JSON.stringify(r.integrations)
+                ) {
+                    const device = tr.children[0] as HTMLElement,
+                        cell = el('div', 'device-cell');
                     const link = el('a', 'device', r.name);
                     link.href = `/config/devices/device/${encodeURIComponent(r.id)}`;
                     cell.append(link);
-                    device.title = [r.name, ...r.integrations.map(i => `${i.name} (${i.domain})`), r.id].join(' · ');
+                    device.title = [
+                        r.name,
+                        ...r.integrations.map((i) => `${i.name} (${i.domain})`),
+                        r.id,
+                    ].join(' · ');
                     if (r.area) {
                         const area = el('div', 'area');
                         area.append(icon('mdi:map-marker-outline'), el('span', '', r.area));
@@ -312,15 +383,14 @@ export class DeviceHealthCard extends HTMLElement {
                 });
                 item.row = r;
             }
-            if (tr !== cursor)
-                this._tbody.insertBefore(tr, cursor);
-            else
-                cursor = cursor.nextSibling;
+            if (tr !== cursor) this._tbody.insertBefore(tr, cursor);
+            else cursor = cursor.nextSibling;
         }
         this._scroll.hidden = filtered.length === 0;
         this._message.hidden = filtered.length > 0;
-        const message = rows.length ? 'No devices match the current search or filter.' : 'No devices match devices.include / devices.exclude.';
-        if (this._message.textContent !== message)
-            this._message.textContent = message;
+        const message = rows.length
+            ? 'No devices match the current search or filter.'
+            : 'No devices match devices.include / devices.exclude.';
+        if (this._message.textContent !== message) this._message.textContent = message;
     }
 }

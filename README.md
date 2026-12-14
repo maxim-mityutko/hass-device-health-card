@@ -6,7 +6,7 @@ A configurable Home Assistant dashboard (Lovelace) card for monitoring the healt
 
 ![Device Health Card showing example diagnostic readings](images/device-health-card.png)
 
-*Example rendered with simulated Home Assistant data.*
+_Example rendered with simulated Home Assistant data._
 
 ## Features
 
@@ -35,11 +35,11 @@ Click the badge below to open the repository directly in HACS on your Home Assis
 2. Click the three-dots menu (**⋮**) in the top right corner and select **Custom repositories**.
 3. Enter the repository URL:
 
-    ```text
-    https://github.com/maxim-mityutko/hass-device-health-card
-    ```
+   ```text
+   https://github.com/maxim-mityutko/hass-device-health-card
+   ```
 
-4. Select **Dashboard** (or *Plugin*) as the category.
+4. Select **Dashboard** (or _Plugin_) as the category.
 5. Click **Add**.
 6. Search for **Device Health Card** in HACS, click on it, and select **Download**.
 7. Refresh your browser (or press `Ctrl + F5`) when prompted.
@@ -72,10 +72,10 @@ When upgrading manually, replace the file and change the query string of the exi
 
 The visual editor is organized into three collapsible sections:
 
-| Section | Settings |
-| --- | --- |
-| General | Title, header/icon, device count, search, filters, default filter and sorting |
-| Devices | Include/exclude rules, existing device picker, registry dropdowns and device matching preview |
+| Section | Settings                                                                                                         |
+| ------- | ---------------------------------------------------------------------------------------------------------------- |
+| General | Title, header/icon, device count, search, filters, default filter and sorting                                    |
+| Devices | Include/exclude rules, existing device picker, registry dropdowns and device matching preview                    |
 | Columns | Column name, display type, entity matching, multiple-reading layout, thresholds, required sensors and formatting |
 
 Search the device picker using a friendly name, integration, area, model, or registry ID. Search the entity picker by entity name, ID, device, or integration. The editor offers exact entity IDs and reusable name/domain rules. Exact IDs identify only that entity. Incomplete configuration drafts are not applied; correct validation errors before saving.
@@ -115,20 +115,20 @@ See the [complete configuration example](examples/configuration.yaml). Adapt pat
 
 ### General options
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `type` | string | Required | `custom:device-health-card` |
-| `title` | string | `Device Health` | Card title |
-| `devices.include` | list | Required | Non-empty list of device selectors |
-| `devices.exclude` | list | `[]` | Device exclusion rules; override inclusion |
-| `columns` | list | Required | Non-empty list of diagnostic columns |
-| `show_header` | boolean | `true` | Show title and icon |
-| `show_summary` | boolean | `true` | Show total device count |
-| `show_search` | boolean | `true` | Show search independently of filters |
-| `show_filters` | boolean | `true` | Show filter buttons independently of search |
-| `default_filter` | string | `all` | `all` (None), `issues`, `critical`, `unknown`; applies even with hidden buttons |
-| `sort.by` | string | `device` | Device name or column ID |
-| `sort.direction` | string | `asc` | `asc` or `desc` |
+| Option            | Type    | Default         | Description                                                                     |
+| ----------------- | ------- | --------------- | ------------------------------------------------------------------------------- |
+| `type`            | string  | Required        | `custom:device-health-card`                                                     |
+| `title`           | string  | `Device Health` | Card title                                                                      |
+| `devices.include` | list    | Required        | Non-empty list of device selectors                                              |
+| `devices.exclude` | list    | `[]`            | Device exclusion rules; override inclusion                                      |
+| `columns`         | list    | Required        | Non-empty list of diagnostic columns                                            |
+| `show_header`     | boolean | `true`          | Show title and icon                                                             |
+| `show_summary`    | boolean | `true`          | Show total device count                                                         |
+| `show_search`     | boolean | `true`          | Show search independently of filters                                            |
+| `show_filters`    | boolean | `true`          | Show filter buttons independently of search                                     |
+| `default_filter`  | string  | `all`           | `all` (None), `issues`, `critical`, `unknown`; applies even with hidden buttons |
+| `sort.by`         | string  | `device`        | Device name or column ID                                                        |
+| `sort.direction`  | string  | `asc`           | `asc` or `desc`                                                                 |
 
 Legacy `show_controls` remains supported as the fallback for both search and filter visibility. Explicit options take precedence. Legacy `show_status` is ignored, and sorting by `status` falls back to `device`.
 
@@ -136,15 +136,15 @@ Legacy `show_controls` remains supported as the fallback for both search and fil
 
 Use a device name pattern (string) or an object containing one or more selector fields:
 
-| Field | Matches |
-| --- | --- |
-| `id` | Device registry ID |
-| `name` | User-assigned name, falling back to registry name |
-| `manufacturer` | Manufacturer |
-| `model` | Model or model ID |
-| `integration` | Integration domain or display name |
-| `area` | Area name or ID |
-| `label` | Label name or ID |
+| Field          | Matches                                           |
+| -------------- | ------------------------------------------------- |
+| `id`           | Device registry ID                                |
+| `name`         | User-assigned name, falling back to registry name |
+| `manufacturer` | Manufacturer                                      |
+| `model`        | Model or model ID                                 |
+| `integration`  | Integration domain or display name                |
+| `area`         | Area name or ID                                   |
+| `label`        | Label name or ID                                  |
 
 Patterns are case-insensitive, whole-string wildcards: `*` matches any number of characters and `?` matches one. Regular expressions are not supported. Separate rules are ORed, different fields in a rule are ANDed, and multiple patterns for the same field are ORed. Exclusions override inclusion. Devices are deduplicated by registry ID, not name. Disabled devices and entities are skipped where the frontend registry exposes that information.
 
@@ -163,21 +163,21 @@ The visual editor stores newly selected exact devices, areas, and labels using r
 
 ### Columns
 
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `name` | string | Required | Column label |
-| `id` | string | `column_N` | Stable sort identifier, generated automatically in the editor; `device` and `status` are reserved |
-| `type` | string | `value` | `value`, `number`, or `fault` |
-| `entity` | pattern/list | — | Inline entity ID matching shortcut |
-| `match` | list | — | Ordered list of entity selectors; cannot be combined with inline selectors |
-| `match_mode` | string | `single` | `single` or `multiple` |
-| `multi_layout` | string | `horizontal` | `horizontal`, `vertical`, or `expandable` |
-| `required` | boolean | `false` | Report Missing when no entity matches |
-| `decimals` | integer | Unspecified | Number columns only; 0–6 |
-| `thresholds.warning` | number | — | Inclusive warning threshold |
-| `thresholds.critical` | number | — | Inclusive critical threshold; greater than warning |
-| `bar.min` / `bar.max` | number | — | Number column progress bar bounds; min must be below max |
-| `alert_state` | string | `on` | Fault state: `"on"` or `"off"`; quote YAML values |
+| Option                | Type         | Default      | Description                                                                                       |
+| --------------------- | ------------ | ------------ | ------------------------------------------------------------------------------------------------- |
+| `name`                | string       | Required     | Column label                                                                                      |
+| `id`                  | string       | `column_N`   | Stable sort identifier, generated automatically in the editor; `device` and `status` are reserved |
+| `type`                | string       | `value`      | `value`, `number`, or `fault`                                                                     |
+| `entity`              | pattern/list | —            | Inline entity ID matching shortcut                                                                |
+| `match`               | list         | —            | Ordered list of entity selectors; cannot be combined with inline selectors                        |
+| `match_mode`          | string       | `single`     | `single` or `multiple`                                                                            |
+| `multi_layout`        | string       | `horizontal` | `horizontal`, `vertical`, or `expandable`                                                         |
+| `required`            | boolean      | `false`      | Report Missing when no entity matches                                                             |
+| `decimals`            | integer      | Unspecified  | Number columns only; 0–6                                                                          |
+| `thresholds.warning`  | number       | —            | Inclusive warning threshold                                                                       |
+| `thresholds.critical` | number       | —            | Inclusive critical threshold; greater than warning                                                |
+| `bar.min` / `bar.max` | number       | —            | Number column progress bar bounds; min must be below max                                          |
+| `alert_state`         | string       | `on`         | Fault state: `"on"` or `"off"`; quote YAML values                                                 |
 
 Each column requires a matching selector. In a `match` rule, the available fields are `entity` (entity ID), `name` (registry or friendly name), `domain`, `device_class`, and `category`. As with device rules, different fields are ANDed and same-field alternatives are ORed. Inline `entity`, `domain`, `device_class` and `category` selectors are also supported. Use `match` for name-based selectors to avoid ambiguity with the column label.
 
@@ -193,10 +193,10 @@ Display types:
 
 `match_mode: multiple` collects every matching entity across all rules, deduplicating by entity ID. It works for all three display types. Each reading is evaluated independently with the column's settings.
 
-| Layout | Behavior |
-| --- | --- |
-| `horizontal` | Side-by-side readings with labels (default) |
-| `vertical` | Stacked readings with labels |
+| Layout       | Behavior                                                                   |
+| ------------ | -------------------------------------------------------------------------- |
+| `horizontal` | Side-by-side readings with labels (default)                                |
+| `vertical`   | Stacked readings with labels                                               |
 | `expandable` | Most severe reading by default, with a button revealing the other readings |
 
 In expandable mode, priority is critical, warning, unknown, then normal/neutral. For equally severe numeric readings, the highest value is shown; otherwise the first match wins. Hidden readings still contribute to filters. A single reading retains its compact appearance, and duplicate labels are disambiguated by entity ID. The `required` option requires at least one match, not a match for every rule. All readings share the same column thresholds, formatting and fault polarity; per-entity overrides are not supported.
@@ -207,18 +207,18 @@ Numeric and fault cells sort by the highest valid reading (fault = 1, OK = 0); v
 
 Filters are based on individual sensor findings rather than an inferred overall device health status.
 
-| Sensor condition | Issues | Critical | Unknown |
-| --- | :---: | :---: | :---: |
-| Warning threshold reached, below critical | Yes | — | — |
-| Critical threshold reached | Yes | Yes | — |
-| Active binary fault | Yes | Yes | — |
-| Entity unavailable or state object absent | Yes | — | Yes |
-| Entity state unknown | Yes | — | Yes |
-| Ambiguous matching in single mode | Yes | — | Yes |
-| Invalid numeric value or binary state | Yes | — | Yes |
-| Required sensor missing | Yes | — | Yes |
-| Optional sensor missing | — | — | — |
-| Valid reading without thresholds or normal reading | — | — | — |
+| Sensor condition                                   | Issues | Critical | Unknown |
+| -------------------------------------------------- | :----: | :------: | :-----: |
+| Warning threshold reached, below critical          |  Yes   |    —     |    —    |
+| Critical threshold reached                         |  Yes   |   Yes    |    —    |
+| Active binary fault                                |  Yes   |   Yes    |    —    |
+| Entity unavailable or state object absent          |  Yes   |    —     |   Yes   |
+| Entity state unknown                               |  Yes   |    —     |   Yes   |
+| Ambiguous matching in single mode                  |  Yes   |    —     |   Yes   |
+| Invalid numeric value or binary state              |  Yes   |    —     |   Yes   |
+| Required sensor missing                            |  Yes   |    —     |   Yes   |
+| Optional sensor missing                            |   —    |    —     |    —    |
+| Valid reading without thresholds or normal reading |   —    |    —     |    —    |
 
 **All / None** displays every selected device. **Issues** includes all warnings, Critical and Unknown findings. **Critical** means confirmed active faults or critical numeric threshold violations. **Unknown** means a reading cannot be evaluated or an expected sensor is missing. A device is counted once in each applicable filter, and the counts are independent of search. Critical and Unknown may overlap. Optional absent readings are shown as a dash and do not contribute to any diagnostic filter.
 

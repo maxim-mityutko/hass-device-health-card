@@ -12,24 +12,48 @@
     { name: "Overvoltage", entity: "binary_sensor.*_overvoltage", type: "fault" },
     { name: "Overcurrent", entity: "binary_sensor.*_overcurrent", type: "fault" }
   ];
-  var filterOptions = [["all", "None"], ["issues", "Issues"], ["critical", "Critical"], ["unknown", "Unknown"]];
-  var deviceKeys = ["id", "name", "manufacturer", "model", "area", "label", "integration"];
+  var filterOptions = [
+    ["all", "None"],
+    ["issues", "Issues"],
+    ["critical", "Critical"],
+    ["unknown", "Unknown"]
+  ];
+  var deviceKeys = [
+    "id",
+    "name",
+    "manufacturer",
+    "model",
+    "area",
+    "label",
+    "integration"
+  ];
   var entityKeys = ["entity", "name", "device_class", "domain", "category"];
 
   // src/core/matching.ts
   var globCache = /* @__PURE__ */ new Map();
   var globCacheLimit = 512;
   var glob = (value, pattern) => {
-    if (value == null)
+    if (typeof value !== "string") {
       return false;
+    }
     let regex = globCache.get(pattern);
     if (!regex) {
-      regex = new RegExp("^" + [...pattern].map((c) => c === "*" ? ".*" : c === "?" ? "." : c.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&")).join("") + "$", "i");
-      if (globCache.size >= globCacheLimit)
+      const source = pattern.replace(/[\\^$.*+?()[\]{}|]/g, (char) => {
+        if (char === "*") {
+          return ".*";
+        }
+        if (char === "?") {
+          return ".";
+        }
+        return "\\" + char;
+      });
+      regex = new RegExp("^" + source + "$", "i");
+      if (globCache.size >= globCacheLimit) {
         globCache.delete(globCache.keys().next().value);
+      }
       globCache.set(pattern, regex);
     }
-    return regex.test(String(value));
+    return regex.test(value);
   };
   var matches = (values, patterns) => values.some((v) => (Array.isArray(patterns) ? patterns : [patterns]).some((p) => glob(v, p)));
   var patternOK = (x) => typeof x === "string" && x.length > 0 || Array.isArray(x) && x.length > 0 && x.every((p) => typeof p === "string" && p.length > 0);
@@ -38,19 +62,21 @@
     for (const rule of col.match) {
       const found = entries.filter((e) => {
         const a = states[e.entity_id]?.attributes ?? {};
-        const fields = { entity: [e.entity_id], name: [e.name, e.original_name, a.friendly_name], domain: [e.entity_id.split(".")[0]], device_class: [a.device_class ?? e.device_class ?? e.original_device_class], category: [e.entity_category] };
+        const fields = {
+          entity: [e.entity_id],
+          name: [e.name, e.original_name, a.friendly_name],
+          domain: [e.entity_id.split(".")[0]],
+          device_class: [a.device_class ?? e.device_class ?? e.original_device_class],
+          category: [e.entity_category]
+        };
         return Object.entries(rule).every(([k, v]) => matches(fields[k], v));
       });
       if (multiple) {
-        for (const e of found)
-          if (!collected.has(e.entity_id))
-            collected.set(e.entity_id, e);
+        for (const e of found) if (!collected.has(e.entity_id)) collected.set(e.entity_id, e);
         continue;
       }
-      if (found.length === 1)
-        return { id: found[0].entity_id };
-      if (found.length > 1)
-        return { ambiguous: found.map((e) => e.entity_id) };
+      if (found.length === 1) return { id: found[0].entity_id };
+      if (found.length > 1) return { ambiguous: found.map((e) => e.entity_id) };
     }
     return multiple ? { entries: [...collected.values()] } : {};
   }
@@ -71,8 +97,7 @@
     };
   }
   function normalize(config) {
-    if (!isObject(config))
-      throw new Error("Expected card configuration");
+    if (!isObject(config)) throw new Error("Expected card configuration");
     const devices = config.devices;
     if (!isObject(devices) || !Array.isArray(devices.include) || !devices.include.length)
       throw new Error("devices.include must contain at least one device selector");
@@ -97,7 +122,9 @@
         throw new Error(`${path}.match_mode must be single or multiple`);
       if (!["horizontal", "vertical", "expandable"].includes(multi_layout))
         throw new Error(`${path}.multi_layout must be horizontal, vertical or expandable`);
-      const direct = Object.fromEntries(entityKeys.filter((k) => k !== "name" && c[k] !== void 0).map((k) => [k, c[k]]));
+      const direct = Object.fromEntries(
+        entityKeys.filter((k) => k !== "name" && c[k] !== void 0).map((k) => [k, c[k]])
+      );
       if (c.match !== void 0 && Object.keys(direct).length)
         throw new Error(`${path}: use match or inline entity selectors, not both`);
       const rules = c.match ?? [direct];
@@ -112,8 +139,20 @@
       if (c.decimals !== void 0 && (type !== "number" || !Number.isInteger(c.decimals) || c.decimals < 0 || c.decimals > 6))
         throw new Error(`${path}.decimals must be 0–6 for number columns`);
       if (c.alert_state !== void 0 && (type !== "fault" || !["on", "off"].includes(c.alert_state)))
-        throw new Error(`${path}.alert_state must be on or off for fault columns (quote YAML values)`);
-      return { ...c, id, name: c.name, type, match, match_mode, multi_layout, required: c.required === true, alert_state: c.alert_state ?? "on" };
+        throw new Error(
+          `${path}.alert_state must be on or off for fault columns (quote YAML values)`
+        );
+      return {
+        ...c,
+        id,
+        name: c.name,
+        type,
+        match,
+        match_mode,
+        multi_layout,
+        required: c.required === true,
+        alert_state: c.alert_state ?? "on"
+      };
     });
     const inputSort = config.sort;
     const sort = inputSort?.by === "status" ? { ...inputSort, by: "device" } : inputSort ?? { by: "device", direction: "asc" };
@@ -122,10 +161,22 @@
     const default_filter = config.default_filter ?? "all";
     if (!filterOptions.some(([id]) => id === default_filter))
       throw new Error("default_filter must be all, issues, critical or unknown");
-    return { ...config, ...displayOptions(config), default_filter, title: config.title ?? "Device Health", columns, sort: { by: sort.by, direction: sort.direction ?? "asc" }, devices: {
-      include: devices.include.map((r, i) => selector(r, deviceKeys, "name", `devices.include[${i}]`)),
-      exclude: (devices.exclude ?? []).map((r, i) => selector(r, deviceKeys, "name", `devices.exclude[${i}]`))
-    } };
+    return {
+      ...config,
+      ...displayOptions(config),
+      default_filter,
+      title: config.title ?? "Device Health",
+      columns,
+      sort: { by: sort.by, direction: sort.direction ?? "asc" },
+      devices: {
+        include: devices.include.map(
+          (r, i) => selector(r, deviceKeys, "name", `devices.include[${i}]`)
+        ),
+        exclude: (devices.exclude ?? []).map(
+          (r, i) => selector(r, deviceKeys, "name", `devices.exclude[${i}]`)
+        )
+      }
+    };
   }
 
   // src/services/integration-metadata.ts
@@ -134,26 +185,50 @@
   var metadataTimeout = 5e3;
   var metadataRetryDelay = 5e3;
   function configEntryIds(device) {
-    return [...new Set([...device.config_entries ?? [], device.config_entry_id, device.primary_config_entry].filter((id) => Boolean(id)))];
+    return [
+      ...new Set(
+        [
+          ...device.config_entries ?? [],
+          device.config_entry_id,
+          device.primary_config_entry
+        ].filter((id) => Boolean(id))
+      )
+    ];
   }
   function registrySignature(devices) {
     if (!registrySignatures.has(devices))
-      registrySignatures.set(devices, JSON.stringify([...new Set(Object.values(devices).flatMap(configEntryIds))].sort()));
+      registrySignatures.set(
+        devices,
+        JSON.stringify([...new Set(Object.values(devices).flatMap(configEntryIds))].sort())
+      );
     return registrySignatures.get(devices);
   }
   function integrationMetadata(hass) {
-    if (!hass?.devices || typeof hass.callWS !== "function")
-      return null;
+    if (!hass?.devices || typeof hass.callWS !== "function") return null;
     const key = hass.connection || hass.devices, signature = registrySignature(hass.devices);
     let cached = integrationCache.get(key);
     if (!cached || cached.signature !== signature || cached.result?.failed && Date.now() >= cached.retryAfter) {
-      const pending = { signature, result: null, promise: null, retryAfter: Infinity };
+      const pending = {
+        signature,
+        result: null,
+        promise: null,
+        retryAfter: Infinity
+      };
       cached = pending;
       let timer;
       const timeout = new Promise((_, reject) => {
-        timer = setTimeout(() => reject(new Error("Integration metadata request timed out")), metadataTimeout);
+        timer = setTimeout(
+          () => reject(new Error("Integration metadata request timed out")),
+          metadataTimeout
+        );
       });
-      cached.promise = Promise.race([Promise.resolve().then(() => hass.callWS({ type: "config_entries/get" })), timeout]).then((entries) => ({ entries: new Map(entries.map((e) => [e.entry_id, e])), failed: false })).catch(() => ({ entries: /* @__PURE__ */ new Map(), failed: true })).then((result) => {
+      cached.promise = Promise.race([
+        Promise.resolve().then(() => hass.callWS({ type: "config_entries/get" })),
+        timeout
+      ]).then((entries) => ({
+        entries: new Map(entries.map((e) => [e.entry_id, e])),
+        failed: false
+      })).catch(() => ({ entries: /* @__PURE__ */ new Map(), failed: true })).then((result) => {
         clearTimeout(timer);
         pending.result = result;
         pending.retryAfter = Date.now() + metadataRetryDelay;
@@ -174,19 +249,21 @@
   }
   function integrationName(hass, domain) {
     const label = hass.localize?.(`component.${domain}.title`);
-    return label && label !== `component.${domain}.title` ? label : { shelly: "Shelly", tplink_omada: "TP-Link Omada", mqtt: "MQTT", esphome: "ESPHome" }[domain] || domain;
+    return label && label !== `component.${domain}.title` ? label : {
+      shelly: "Shelly",
+      tplink_omada: "TP-Link Omada",
+      mqtt: "MQTT",
+      esphome: "ESPHome"
+    }[domain] || domain;
   }
   function deviceIntegrations(hass, device, entries, metadata) {
     const ids = configEntryIds(device);
     const domains = /* @__PURE__ */ new Set();
     for (const id of ids) {
       const entry = metadata?.entries.get(id);
-      if (entry?.domain)
-        domains.add(entry.domain);
+      if (entry?.domain) domains.add(entry.domain);
     }
-    for (const entry of entries)
-      if (entry.platform)
-        domains.add(entry.platform);
+    for (const entry of entries) if (entry.platform) domains.add(entry.platform);
     return [...domains].sort().map((domain) => ({ domain, name: integrationName(hass, domain) }));
   }
 
@@ -194,30 +271,40 @@
   function deviceInfo(hass, config, metadata) {
     const byDevice = /* @__PURE__ */ new Map(), allByDevice = /* @__PURE__ */ new Map();
     for (const [id, entry] of Object.entries(hass.entities)) {
-      if (!entry.device_id)
-        continue;
-      if (!allByDevice.has(entry.device_id))
-        allByDevice.set(entry.device_id, []);
+      if (!entry.device_id) continue;
+      if (!allByDevice.has(entry.device_id)) allByDevice.set(entry.device_id, []);
       allByDevice.get(entry.device_id).push(entry);
-      if (entry.disabled_by)
-        continue;
-      if (!byDevice.has(entry.device_id))
-        byDevice.set(entry.device_id, []);
+      if (entry.disabled_by) continue;
+      if (!byDevice.has(entry.device_id)) byDevice.set(entry.device_id, []);
       byDevice.get(entry.device_id).push({ ...entry, entity_id: id });
     }
     const rows = [];
     for (const [id, device] of Object.entries(hass.devices)) {
-      if (device.disabled_by)
-        continue;
+      if (device.disabled_by) continue;
       const name = device.name_by_user || device.name || id;
       const area = hass.areas?.[device.area_id ?? ""]?.name || "";
       const labels = (device.labels ?? []).flatMap((l) => [l, hass.labels?.[l]?.name]);
       const integrations = deviceIntegrations(hass, device, allByDevice.get(id) ?? [], metadata);
-      const fields = { integration: integrations.flatMap((i) => [i.domain, i.name]), id: [id], name: [name], manufacturer: [device.manufacturer], model: [device.model, device.model_id], area: [area || null, device.area_id], label: labels };
+      const fields = {
+        integration: integrations.flatMap((i) => [i.domain, i.name]),
+        id: [id],
+        name: [name],
+        manufacturer: [device.manufacturer],
+        model: [device.model, device.model_id],
+        area: [area || null, device.area_id],
+        label: labels
+      };
       const test = (rule) => Object.entries(rule).every(([k, v]) => matches(fields[k], v));
-      if (!config.devices.include.some(test) || config.devices.exclude.some(test))
-        continue;
-      rows.push({ id, name, area, manufacturer: device.manufacturer, model: device.model, integrations, entries: byDevice.get(id) ?? [] });
+      if (!config.devices.include.some(test) || config.devices.exclude.some(test)) continue;
+      rows.push({
+        id,
+        name,
+        area,
+        manufacturer: device.manufacturer,
+        model: device.model,
+        integrations,
+        entries: byDevice.get(id) ?? []
+      });
     }
     return rows;
   }
@@ -226,22 +313,56 @@
   var unavailable = /* @__PURE__ */ new Set(["unavailable", "unknown"]);
   function evaluate(match, col, hass) {
     if (match.ambiguous)
-      return { status: "unknown", text: "Ambiguous", title: `Multiple matches: ${match.ambiguous.join(", ")}`, sort: null };
+      return {
+        status: "unknown",
+        text: "Ambiguous",
+        title: `Multiple matches: ${match.ambiguous.join(", ")}`,
+        sort: null
+      };
     if (!match.id)
-      return { status: col.required ? "unknown" : "missing", text: col.required ? "Missing" : "—", title: col.required ? "Required entity not found" : "No matching entity", sort: null };
+      return {
+        status: col.required ? "unknown" : "missing",
+        text: col.required ? "Missing" : "—",
+        title: col.required ? "Required entity not found" : "No matching entity",
+        sort: null
+      };
     const id = match.id, s = hass.states[id];
     if (!s || unavailable.has(s.state))
-      return { id, status: "unknown", text: s?.state === "unknown" ? "Unknown" : "Unavailable", title: id, sort: null };
+      return {
+        id,
+        status: "unknown",
+        text: s?.state === "unknown" ? "Unknown" : "Unavailable",
+        title: id,
+        sort: null
+      };
     if (col.type === "fault") {
       if (!["on", "off"].includes(s.state))
-        return { id, status: "unknown", text: "Invalid state", title: `${id}: ${s.state}`, sort: null };
+        return {
+          id,
+          status: "unknown",
+          text: "Invalid state",
+          title: `${id}: ${s.state}`,
+          sort: null
+        };
       const alert = s.state === col.alert_state;
-      return { id, status: alert ? "critical" : "ok", text: alert ? "Fault" : "OK", title: `${id}: ${s.state}`, sort: alert ? 1 : 0 };
+      return {
+        id,
+        status: alert ? "critical" : "ok",
+        text: alert ? "Fault" : "OK",
+        title: `${id}: ${s.state}`,
+        sort: alert ? 1 : 0
+      };
     }
     if (col.type === "number") {
       const n = typeof s.state === "string" && s.state.trim() !== "" ? Number(s.state) : NaN;
       if (!Number.isFinite(n))
-        return { id, status: "unknown", text: "Invalid value", title: `${id}: ${s.state}`, sort: null };
+        return {
+          id,
+          status: "unknown",
+          text: "Invalid value",
+          title: `${id}: ${s.state}`,
+          sort: null
+        };
       const t = col.thresholds;
       const status = !t ? "neutral" : n >= t.critical ? "critical" : n >= t.warning ? "warning" : "ok";
       const value = col.decimals === void 0 ? String(n) : n.toFixed(col.decimals);
@@ -249,7 +370,13 @@
       const bar = col.bar ? Math.min(100, Math.max(0, 100 * (n - col.bar.min) / (col.bar.max - col.bar.min))) : void 0;
       return { id, status, text, title: id, sort: n, bar };
     }
-    return { id, status: "neutral", text: hass.formatEntityState?.(s) ?? `${s.state}${s.attributes?.unit_of_measurement ? " " + s.attributes.unit_of_measurement : ""}`, title: id, sort: s.state };
+    return {
+      id,
+      status: "neutral",
+      text: hass.formatEntityState?.(s) ?? `${s.state}${s.attributes?.unit_of_measurement ? " " + s.attributes.unit_of_measurement : ""}`,
+      title: id,
+      sort: s.state
+    };
   }
   var severity = { critical: 4, warning: 3, unknown: 2, ok: 1, neutral: 1, missing: 0 };
   function evaluateCell(entries, col, hass, match = resolve(entries, col, hass.states)) {
@@ -257,24 +384,28 @@
       const value = evaluate(match, col, hass);
       return { values: [value], sort: value.sort };
     }
-    const values = match.entries.map((e) => ({ ...evaluate({ id: e.entity_id }, col, hass), label: e.name || e.original_name || hass.states[e.entity_id]?.attributes?.friendly_name || e.entity_id }));
+    const values = match.entries.map((e) => ({
+      ...evaluate({ id: e.entity_id }, col, hass),
+      label: e.name || e.original_name || hass.states[e.entity_id]?.attributes?.friendly_name || e.entity_id
+    }));
     const counts = /* @__PURE__ */ new Map();
-    for (const v of values)
-      counts.set(v.label, (counts.get(v.label) || 0) + 1);
-    for (const v of values)
-      if (counts.get(v.label) > 1)
-        v.label = v.id;
+    for (const v of values) counts.set(v.label, (counts.get(v.label) || 0) + 1);
+    for (const v of values) if (counts.get(v.label) > 1) v.label = v.id;
     const valid = values.map((v) => v.sort).filter((v) => v != null);
     const sort = valid.length ? col.type === "value" ? valid[0] : valid.reduce((a, b) => Math.max(a, b)) : null;
     return { values, sort };
   }
   function primaryValue(values, col) {
-    return values.reduce((a, b) => severity[b.status] > severity[a.status] || severity[b.status] === severity[a.status] && col.type === "number" && b.sort != null && (a.sort == null || b.sort > a.sort) ? b : a);
+    return values.reduce(
+      (a, b) => severity[b.status] > severity[a.status] || severity[b.status] === severity[a.status] && col.type === "number" && b.sort != null && (a.sort == null || b.sort > a.sort) ? b : a
+    );
   }
 
   // src/core/update-plan.ts
   function makePlan(device, columns, states) {
-    const dynamic = columns.map((c) => c.match.some((r) => r.name !== void 0 || r.device_class !== void 0));
+    const dynamic = columns.map(
+      (c) => c.match.some((r) => r.name !== void 0 || r.device_class !== void 0)
+    );
     const { entries, ...info } = device;
     return {
       device,
@@ -312,8 +443,7 @@
     let rematch = false;
     if (plan.attrs) {
       rematch = selectorAttributesChanged(plan.device.entries, states, plan.attrs);
-      if (rematch)
-        plan.attrs = selectorAttributes(plan.device.entries, states);
+      if (rematch) plan.attrs = selectorAttributes(plan.device.entries, states);
     }
     let changed = !plan.row;
     for (let i = 0; i < columns.length; i++) {
@@ -333,18 +463,15 @@
         changed = true;
       }
     }
-    if (changed)
-      plan.row = { ...plan.info, cells: plan.cells.map((c) => c.value) };
+    if (changed) plan.row = { ...plan.info, cells: plan.cells.map((c) => c.value) };
     return changed;
   }
 
   // src/rendering/dom.ts
   function el(tag, cls, text) {
     const node = document.createElement(tag);
-    if (cls)
-      node.className = cls;
-    if (text !== void 0)
-      node.textContent = text;
+    if (cls) node.className = cls;
+    if (text !== void 0) node.textContent = text;
     return node;
   }
   function icon(name) {
@@ -353,7 +480,13 @@
     i.setAttribute("aria-hidden", "true");
     return i;
   }
-  var ICONS = { ok: "mdi:check-circle-outline", critical: "mdi:alert-circle", warning: "mdi:alert-outline", unknown: "mdi:help-circle-outline", neutral: "mdi:minus-circle-outline" };
+  var ICONS = {
+    ok: "mdi:check-circle-outline",
+    critical: "mdi:alert-circle",
+    warning: "mdi:alert-outline",
+    unknown: "mdi:help-circle-outline",
+    neutral: "mdi:minus-circle-outline"
+  };
 
   // src/rendering/cells.ts
   function renderReading(host, parent, r, col, c, showLabel = false) {
@@ -366,11 +499,22 @@
     value.title = c.title;
     if (c.id) {
       value.type = "button";
-      value.setAttribute("aria-label", `${r.name}, ${col.name}${showLabel && c.label ? " (" + c.label + ")" : ""}: ${c.text}`);
-      value.addEventListener("click", () => host.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId: c.id }, bubbles: true, composed: true })));
+      value.setAttribute(
+        "aria-label",
+        `${r.name}, ${col.name}${showLabel && c.label ? " (" + c.label + ")" : ""}: ${c.text}`
+      );
+      value.addEventListener(
+        "click",
+        () => host.dispatchEvent(
+          new CustomEvent("hass-more-info", {
+            detail: { entityId: c.id },
+            bubbles: true,
+            composed: true
+          })
+        )
+      );
     }
-    if (col.type === "fault" && ICONS[c.status])
-      value.append(icon(ICONS[c.status]));
+    if (col.type === "fault" && ICONS[c.status]) value.append(icon(ICONS[c.status]));
     value.append(el("span", "", c.text));
     parent.append(value);
     if (c.bar !== void 0) {
@@ -394,7 +538,10 @@
       parent.append(box);
     };
     if (col.multi_layout === "horizontal" || col.multi_layout === "vertical") {
-      const group = el("div", `multi-values${col.multi_layout === "vertical" ? " vertical" : ""}`);
+      const group = el(
+        "div",
+        `multi-values${col.multi_layout === "vertical" ? " vertical" : ""}`
+      );
       values.forEach((v) => reading(group, v));
       td.append(group);
       return;
@@ -412,14 +559,18 @@
       details.hidden = !open;
       details.style.display = open ? "" : "none";
       toggle.setAttribute("aria-expanded", String(open));
-      toggle.setAttribute("aria-label", `${open ? "Hide" : "Show"} ${values.length - 1} additional ${col.name} readings for ${r.name}`);
-      toggle.replaceChildren(el("span", "", `+${values.length - 1}`), icon(open ? "mdi:chevron-up" : "mdi:chevron-down"));
+      toggle.setAttribute(
+        "aria-label",
+        `${open ? "Hide" : "Show"} ${values.length - 1} additional ${col.name} readings for ${r.name}`
+      );
+      toggle.replaceChildren(
+        el("span", "", `+${values.length - 1}`),
+        icon(open ? "mdi:chevron-up" : "mdi:chevron-down")
+      );
     };
     toggle.addEventListener("click", () => {
-      if (expandedCells.has(key))
-        expandedCells.delete(key);
-      else
-        expandedCells.add(key);
+      if (expandedCells.has(key)) expandedCells.delete(key);
+      else expandedCells.add(key);
       sync();
     });
     sync();
@@ -428,9 +579,23 @@
   }
 
   // src/core/filtering.ts
-  var predicates = { all: () => true, issues: (r) => r.cells.some((c) => c.values.some((v) => ["critical", "warning", "unknown"].includes(v.status))), critical: (r) => r.cells.some((c) => c.values.some((v) => v.status === "critical")), unknown: (r) => r.cells.some((c) => c.values.some((v) => v.status === "unknown")) };
+  var predicates = {
+    all: () => true,
+    issues: (r) => r.cells.some(
+      (c) => c.values.some((v) => ["critical", "warning", "unknown"].includes(v.status))
+    ),
+    critical: (r) => r.cells.some((c) => c.values.some((v) => v.status === "critical")),
+    unknown: (r) => r.cells.some((c) => c.values.some((v) => v.status === "unknown"))
+  };
   function matchesSearch(r, query) {
-    return !query || [r.name, r.area, r.manufacturer, r.model, ...r.integrations.flatMap((i) => [i.domain, i.name]), ...r.cells.flatMap((c) => c.values.flatMap((v) => [v.id, v.label]))].filter(Boolean).join(" ").toLowerCase().includes(query);
+    return !query || [
+      r.name,
+      r.area,
+      r.manufacturer,
+      r.model,
+      ...r.integrations.flatMap((i) => [i.domain, i.name]),
+      ...r.cells.flatMap((c) => c.values.flatMap((v) => [v.id, v.label]))
+    ].filter(Boolean).join(" ").toLowerCase().includes(query);
   }
 
   // src/core/sorting.ts
@@ -553,10 +718,20 @@
       search.append(icon("mdi:magnify"), this._input);
       this._filters = el("div", "filters");
       this._filterButtons = /* @__PURE__ */ new Map();
-      for (const [id, label] of [["all", "All"], ["issues", "Issues"], ["critical", "Critical"], ["unknown", "Unknown"]]) {
+      for (const [id, label] of [
+        ["all", "All"],
+        ["issues", "Issues"],
+        ["critical", "Critical"],
+        ["unknown", "Unknown"]
+      ]) {
         const b = el("button", "filter", label);
         b.type = "button";
-        b.title = { all: "All selected devices", issues: "At least one warning, critical or unknown sensor finding", critical: "At least one critical threshold or active fault", unknown: "At least one unavailable, unknown, ambiguous, invalid or required missing sensor" }[id];
+        b.title = {
+          all: "All selected devices",
+          issues: "At least one warning, critical or unknown sensor finding",
+          critical: "At least one critical threshold or active fault",
+          unknown: "At least one unavailable, unknown, ambiguous, invalid or required missing sensor"
+        }[id];
         b.addEventListener("click", () => {
           this._filter = id;
           this._renderTable();
@@ -576,13 +751,23 @@
       this._metadataNotice = el("div", "metadata-notice");
       this._metadataNotice.hidden = true;
       this._metadataNotice.setAttribute("role", "status");
-      this._card.append(this._header, this._controls, this._metadataNotice, this._scroll, this._message);
+      this._card.append(
+        this._header,
+        this._controls,
+        this._metadataNotice,
+        this._scroll,
+        this._message
+      );
     }
     static getConfigElement() {
       return document.createElement("device-health-card-editor");
     }
     static getStubConfig() {
-      return { title: "Device Health", devices: { include: [{ manufacturer: "Shelly" }] }, columns: DEFAULT_COLUMNS.map((c) => ({ ...c })) };
+      return {
+        title: "Device Health",
+        devices: { include: [{ manufacturer: "Shelly" }] },
+        columns: DEFAULT_COLUMNS.map((c) => ({ ...c }))
+      };
     }
     setConfig(config) {
       const previous = this._config;
@@ -594,7 +779,10 @@
         this._query = "";
         this._input.value = "";
       }
-      this._needsIntegration = [...this._config.devices.include, ...this._config.devices.exclude].some((r) => r.integration !== void 0);
+      this._needsIntegration = [
+        ...this._config.devices.include,
+        ...this._config.devices.exclude
+      ].some((r) => r.integration !== void 0);
       this._sort = { ...this._config.sort };
       this._registry = null;
       this._rows = [];
@@ -628,8 +816,7 @@
       return { columns: 12, min_columns: 6, rows: "auto" };
     }
     _update() {
-      if (!this._config)
-        return;
+      if (!this._config) return;
       const { title, show_header, show_summary, show_search, show_filters } = this._config;
       if (this._visibilityConfig !== this._config) {
         this._visibilityConfig = this._config;
@@ -669,14 +856,22 @@
         return;
       }
       const notice = needsIntegration && metadata && !metadata.failed && this._integrationRequest?.result !== metadata;
-      if (this._metadataNotice.hidden === Boolean(notice))
-        this._metadataNotice.hidden = !notice;
+      if (this._metadataNotice.hidden === Boolean(notice)) this._metadataNotice.hidden = !notice;
       if (notice) {
         const message = this._integrationRequest?.result?.failed ? "Integration refresh failed; using cached integration metadata." : "Refreshing integration metadata; using cached integration metadata.";
         if (this._metadataNotice.textContent !== message)
           this._metadataNotice.textContent = message;
       }
-      const registry = [h.devices, h.entities, h.areas, h.labels, metadata, h.language, h.locale, h.localize];
+      const registry = [
+        h.devices,
+        h.entities,
+        h.areas,
+        h.labels,
+        metadata,
+        h.language,
+        h.locale,
+        h.localize
+      ];
       const rebuild = !this._registry || !sameRefs(registry, this._registry);
       if (rebuild) {
         this._devices = deviceInfo(h, this._config, metadata);
@@ -688,28 +883,25 @@
       this._format = format;
       let changed = rebuild;
       for (const plan of this._plans)
-        if (updatePlan(plan, this._config.columns, h, formatChanged))
-          changed = true;
-      if (!changed)
-        return;
+        if (updatePlan(plan, this._config.columns, h, formatChanged)) changed = true;
+      if (!changed) return;
       this._rows = this._plans.map((p) => p.row);
       this._renderTable();
     }
     _renderTable() {
-      if (!this._config || !this._registry)
-        return;
+      if (!this._config || !this._registry) return;
       const rows = this._rows ?? [];
       const summary = `Total: ${rows.length}`;
       if (this._summary.textContent !== summary)
         this._summary.replaceChildren(el("span", "pill neutral", summary));
       for (const [key, b] of this._filterButtons) {
         const pressed = String(key === this._filter), text = `${key[0].toUpperCase() + key.slice(1)} (${rows.filter(predicates[key]).length})`;
-        if (b.getAttribute("aria-pressed") !== pressed)
-          b.setAttribute("aria-pressed", pressed);
-        if (b.textContent !== text)
-          b.textContent = text;
+        if (b.getAttribute("aria-pressed") !== pressed) b.setAttribute("aria-pressed", pressed);
+        if (b.textContent !== text) b.textContent = text;
       }
-      const filtered = rows.filter((r) => predicates[this._filter](r) && matchesSearch(r, this._query));
+      const filtered = rows.filter(
+        (r) => predicates[this._filter](r) && matchesSearch(r, this._query)
+      );
       const columns = this._config.columns;
       const headers = [{ id: "device", name: "Device" }, ...columns];
       const selected = this._sort.by;
@@ -721,15 +913,26 @@
           const th = el("th");
           th.scope = "col";
           const active = selected === c.id;
-          th.setAttribute("aria-sort", active ? this._sort.direction === "asc" ? "ascending" : "descending" : "none");
+          th.setAttribute(
+            "aria-sort",
+            active ? this._sort.direction === "asc" ? "ascending" : "descending" : "none"
+          );
           const b = el("button", "", c.name);
           b.type = "button";
           if (active) {
-            b.setAttribute("aria-label", c.name + (this._sort.direction === "asc" ? " ↑" : " ↓"));
-            b.append(icon(this._sort.direction === "asc" ? "mdi:arrow-up" : "mdi:arrow-down"));
+            b.setAttribute(
+              "aria-label",
+              c.name + (this._sort.direction === "asc" ? " ↑" : " ↓")
+            );
+            b.append(
+              icon(this._sort.direction === "asc" ? "mdi:arrow-up" : "mdi:arrow-down")
+            );
           }
           b.addEventListener("click", () => {
-            this._sort = { by: c.id, direction: active && this._sort.direction === "asc" ? "desc" : "asc" };
+            this._sort = {
+              by: c.id,
+              direction: active && this._sort.direction === "asc" ? "desc" : "asc"
+            };
             this._renderTable();
             this._thead.querySelectorAll("button")[headers.indexOf(c)]?.focus();
           });
@@ -751,8 +954,7 @@
         if (!item) {
           const tr2 = el("tr");
           tr2.append(el("td"));
-          for (let i = 0; i < columns.length; i++)
-            tr2.append(el("td"));
+          for (let i = 0; i < columns.length; i++) tr2.append(el("td"));
           item = { tr: tr2, row: null };
           this._renderedRows.set(r.id, item);
         }
@@ -763,7 +965,11 @@
             const link = el("a", "device", r.name);
             link.href = `/config/devices/device/${encodeURIComponent(r.id)}`;
             cell.append(link);
-            device.title = [r.name, ...r.integrations.map((i) => `${i.name} (${i.domain})`), r.id].join(" · ");
+            device.title = [
+              r.name,
+              ...r.integrations.map((i) => `${i.name} (${i.domain})`),
+              r.id
+            ].join(" · ");
             if (r.area) {
               const area = el("div", "area");
               area.append(icon("mdi:map-marker-outline"), el("span", "", r.area));
@@ -780,16 +986,13 @@
           });
           item.row = r;
         }
-        if (tr !== cursor)
-          this._tbody.insertBefore(tr, cursor);
-        else
-          cursor = cursor.nextSibling;
+        if (tr !== cursor) this._tbody.insertBefore(tr, cursor);
+        else cursor = cursor.nextSibling;
       }
       this._scroll.hidden = filtered.length === 0;
       this._message.hidden = filtered.length > 0;
       const message = rows.length ? "No devices match the current search or filter." : "No devices match devices.include / devices.exclude.";
-      if (this._message.textContent !== message)
-        this._message.textContent = message;
+      if (this._message.textContent !== message) this._message.textContent = message;
     }
   };
 
@@ -810,9 +1013,11 @@
     const i = el("input");
     i.type = type;
     i.value = value ?? "";
-    if (type === "number")
-      i.step = "any";
-    i.addEventListener("change", () => type === "number" ? change(i.value === "" ? null : Number(i.value)) : change(i.value));
+    if (type === "number") i.step = "any";
+    i.addEventListener(
+      "change",
+      () => type === "number" ? change(i.value === "" ? null : Number(i.value)) : change(i.value)
+    );
     return field(label, i);
   }
   function select(label, value, options, change) {
@@ -823,11 +1028,13 @@
     return field(label, s);
   }
   function setOptions(s, options, value) {
-    s.replaceChildren(...options.map(([v, name]) => {
-      const o = el("option", "", name);
-      o.value = v;
-      return o;
-    }));
+    s.replaceChildren(
+      ...options.map(([v, name]) => {
+        const o = el("option", "", name);
+        o.value = v;
+        return o;
+      })
+    );
     s.value = value ?? "";
   }
   function check(label, value, change) {
@@ -864,18 +1071,15 @@
       for (const item of matches2.slice(0, 30)) {
         const resultButton = button("", () => onPick(item.value));
         resultButton.append(el("span", "result-name", item.name));
-        if (item.details)
-          resultButton.append(el("span", "hint", item.details));
+        if (item.details) resultButton.append(el("span", "hint", item.details));
         results.append(resultButton);
       }
-      if (!matches2.length)
-        results.append(el("p", "hint", emptyText));
+      if (!matches2.length) results.append(el("p", "hint", emptyText));
     };
     input2.addEventListener("focus", render);
     input2.addEventListener("input", render);
     input2.addEventListener("click", () => {
-      if (popup.hidden)
-        render();
+      if (popup.hidden) render();
     });
     picker2.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
@@ -885,8 +1089,7 @@
       }
     });
     picker2.addEventListener("focusout", (e) => {
-      if (!picker2.contains(e.relatedTarget))
-        hide();
+      if (!picker2.contains(e.relatedTarget)) hide();
     });
     picker2.append(label, popup);
     return picker2;
@@ -964,8 +1167,7 @@
         this._received = signature;
         return;
       }
-      if (signature === this._received && this._emitted === null)
-        return;
+      if (signature === this._received && this._emitted === null) return;
       this._received = signature;
       this._emitted = null;
       this._draft = clone(config);
@@ -979,8 +1181,7 @@
         this._draft.show_filters = options.show_filters;
         delete this._draft.show_controls;
       }
-      if (this._draft.sort?.by === "status")
-        this._draft.sort.by = "device";
+      if (this._draft.sort?.by === "status") this._draft.sort.by = "device";
       this._render();
     }
     set hass(hass) {
@@ -993,12 +1194,10 @@
         this._integrationRequest = request;
         if (request && !request.result)
           request.promise.then(() => {
-            if (this._integrationRequest === request && this._draft)
-              this._render();
+            if (this._integrationRequest === request && this._draft) this._render();
           });
       }
-      if (changed && this._draft)
-        this._render();
+      if (changed && this._draft) this._render();
     }
     _panel(key, title, body, cls = "") {
       const details = el("details", `panel ${cls}`);
@@ -1009,23 +1208,41 @@
     }
     _section(_title, hint) {
       const s = el("section");
-      if (hint)
-        s.append(el("p", "hint", hint));
+      if (hint) s.append(el("p", "hint", hint));
       return s;
     }
     _deviceChoices() {
       const h = this._hass;
-      if (!h?.devices || !h?.entities)
-        return [];
-      return deviceInfo(h, { devices: { include: [{ name: "*" }], exclude: [] } }, usableMetadata(this, this._integrationRequest)).sort((a, b) => a.name.localeCompare(b.name) || a.integrations.map((i) => i.domain).join().localeCompare(b.integrations.map((i) => i.domain).join()));
+      if (!h?.devices || !h?.entities) return [];
+      return deviceInfo(
+        h,
+        { devices: { include: [{ name: "*" }], exclude: [] } },
+        usableMetadata(this, this._integrationRequest)
+      ).sort(
+        (a, b) => a.name.localeCompare(b.name) || a.integrations.map((i) => i.domain).join().localeCompare(b.integrations.map((i) => i.domain).join())
+      );
     }
     _deviceDetails(d) {
-      if (!d)
-        return "Device no longer available";
-      return [d.integrations.length ? d.integrations.map((i) => i.name + (i.name === i.domain ? "" : ` (${i.domain})`)).join(", ") : "Integration unknown", d.area, d.model].filter(Boolean).join(" · ");
+      if (!d) return "Device no longer available";
+      return [
+        d.integrations.length ? d.integrations.map((i) => i.name + (i.name === i.domain ? "" : ` (${i.domain})`)).join(", ") : "Integration unknown",
+        d.area,
+        d.model
+      ].filter(Boolean).join(" · ");
     }
     _devicePicker(onPick, excluded) {
-      return picker("Select an existing device", "Type a device name or integration…", () => this._deviceChoices().filter((d) => !excluded.has(d.id)).map((d) => ({ value: d.id, name: d.name, details: this._deviceDetails(d), search: [d.name, this._deviceDetails(d), d.id].join(" ") })), onPick, "No matching devices.");
+      return picker(
+        "Select an existing device",
+        "Type a device name or integration…",
+        () => this._deviceChoices().filter((d) => !excluded.has(d.id)).map((d) => ({
+          value: d.id,
+          name: d.name,
+          details: this._deviceDetails(d),
+          search: [d.name, this._deviceDetails(d), d.id].join(" ")
+        })),
+        onPick,
+        "No matching devices."
+      );
     }
     _ruleActions(picker2, button2) {
       const actions = el("div", "rule-actions");
@@ -1033,10 +1250,8 @@
       return actions;
     }
     _change(rebuild = false) {
-      if (rebuild)
-        this._render();
-      else
-        this._refresh();
+      if (rebuild) this._render();
+      else this._refresh();
       let config;
       try {
         normalize(this._draft);
@@ -1045,27 +1260,48 @@
         return;
       }
       const signature = JSON.stringify(config);
-      if (signature === (this._emitted ?? this._received))
-        return;
+      if (signature === (this._emitted ?? this._received)) return;
       this._emitted = signature;
-      this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
+      this.dispatchEvent(
+        new CustomEvent("config-changed", {
+          detail: { config },
+          bubbles: true,
+          composed: true
+        })
+      );
     }
     _matchedDevices() {
       const h = this._hass, d = this._draft.devices;
-      if (!h?.devices || !h?.entities)
-        return null;
+      if (!h?.devices || !h?.entities) return null;
       try {
-        return deviceInfo(h, { devices: { include: d.include.map((r) => selector(r, deviceKeys, "name", "Device selector")), exclude: (d.exclude ?? []).map((r) => selector(r, deviceKeys, "name", "Device exclusion")) } }, usableMetadata(this, this._integrationRequest));
+        return deviceInfo(
+          h,
+          {
+            devices: {
+              include: d.include.map(
+                (r) => selector(r, deviceKeys, "name", "Device selector")
+              ),
+              exclude: (d.exclude ?? []).map(
+                (r) => selector(r, deviceKeys, "name", "Device exclusion")
+              )
+            }
+          },
+          usableMetadata(this, this._integrationRequest)
+        );
       } catch {
         return null;
       }
     }
     _sortOptions() {
-      return [["device", "Device"], ...this._draft.columns.map((c, i) => [c.id ?? `column_${i}`, c.name || `Column ${i + 1}`])];
+      return [
+        ["device", "Device"],
+        ...this._draft.columns.map(
+          (c, i) => [c.id ?? `column_${i}`, c.name || `Column ${i + 1}`]
+        )
+      ];
     }
     _refresh() {
-      if (!this._error)
-        return;
+      if (!this._error) return;
       try {
         normalize(this._draft);
         this._error.hidden = true;
@@ -1084,8 +1320,16 @@
           return;
         }
         try {
-          const rules = this._columnRules(column).map((r) => selector(r, entityKeys, "entity", "Entity selector"));
-          const results = devices.map((d) => resolve(d.entries, { match: rules, match_mode: column.match_mode }, this._hass?.states ?? {}));
+          const rules = this._columnRules(column).map(
+            (r) => selector(r, entityKeys, "entity", "Entity selector")
+          );
+          const results = devices.map(
+            (d) => resolve(
+              d.entries,
+              { match: rules, match_mode: column.match_mode },
+              this._hass?.states ?? {}
+            )
+          );
           if (column.match_mode === "multiple") {
             node.textContent = `${results.filter((r) => r.entries.length).length}/${devices.length} devices matched; ${results.reduce((n, r) => n + r.entries.length, 0)} matching entities.`;
             return;
@@ -1098,54 +1342,96 @@
     }
     _sampleOptions(devices) {
       const opts = [];
-      if (!devices)
-        return opts;
+      if (!devices) return opts;
       for (const d of [...devices].sort((a, b) => a.name.localeCompare(b.name))) {
         for (const e of [...d.entries].sort((a, b) => a.entity_id.localeCompare(b.entity_id))) {
           const name = e.original_name || e.name;
           const domain = e.entity_id.split(".")[0];
           const details = [d.name, this._deviceDetails(d), e.entity_id].filter(Boolean).join(" · ");
-          const search = [name, details, domain, this._hass?.states?.[e.entity_id]?.attributes?.friendly_name].filter(Boolean).join(" ");
+          const search = [
+            name,
+            details,
+            domain,
+            this._hass?.states?.[e.entity_id]?.attributes?.friendly_name
+          ].filter(Boolean).join(" ");
           if (name)
-            opts.push({ value: { name, domain }, name: `${name} (match by name)`, details, search });
-          opts.push({ value: { entity: e.entity_id }, name: `${e.entity_id} (exact ID)`, details: [d.name, this._deviceDetails(d), name].filter(Boolean).join(" · "), search });
+            opts.push({
+              value: { name, domain },
+              name: `${name} (match by name)`,
+              details,
+              search
+            });
+          opts.push({
+            value: { entity: e.entity_id },
+            name: `${e.entity_id} (exact ID)`,
+            details: [d.name, this._deviceDetails(d), name].filter(Boolean).join(" · "),
+            search
+          });
         }
       }
       return opts;
     }
     _rule(raw, keys, shortcut, update, remove, move) {
       const rule = typeof raw === "string" ? { [shortcut]: raw } : raw;
-      const rows = Object.entries(rule).flatMap(([key, value]) => (Array.isArray(value) ? value : [value]).map((pattern) => ({ key, pattern })));
-      if (!rows.length)
-        rows.push({ key: shortcut, pattern: "" });
+      const rows = Object.entries(rule).flatMap(
+        ([key, value]) => (Array.isArray(value) ? value : [value]).map((pattern) => ({ key, pattern }))
+      );
+      if (!rows.length) rows.push({ key: shortcut, pattern: "" });
       const commit = (rebuild) => {
         const grouped = /* @__PURE__ */ new Map();
         for (const { key, pattern } of rows) {
-          if (!grouped.has(key))
-            grouped.set(key, []);
+          if (!grouped.has(key)) grouped.set(key, []);
           grouped.get(key).push(pattern);
         }
-        update(Object.fromEntries([...grouped].map(([key, patterns]) => [key, patterns.length === 1 ? patterns[0] : patterns])), rebuild);
+        update(
+          Object.fromEntries(
+            [...grouped].map(([key, patterns]) => [
+              key,
+              patterns.length === 1 ? patterns[0] : patterns
+            ])
+          ),
+          rebuild
+        );
       };
       const box = el("div", "rule");
       const heading = el("div", "line");
       heading.append(el("span", "hint grow", "Same field: OR. Different fields: AND."));
       if (move) {
-        heading.append(button("↑", () => move(-1), "", !move.up), button("↓", () => move(1), "", !move.down));
+        heading.append(
+          button("↑", () => move(-1), "", !move.up),
+          button("↓", () => move(1), "", !move.down)
+        );
       }
       heading.append(button("Remove rule", remove, "remove"));
       box.append(heading);
       rows.forEach((row, index) => {
         const line = el("div", "rule-field");
-        line.append(select("Match field", row.key, keys.map((k) => [k, k]), (next) => {
-          row.key = next;
-          commit(true);
-        }));
+        line.append(
+          select(
+            "Match field",
+            row.key,
+            keys.map((k) => [k, k]),
+            (next) => {
+              row.key = next;
+              commit(true);
+            }
+          )
+        );
         let customPattern;
         if (keys === deviceKeys && ["integration", "area", "label"].includes(row.key)) {
           const kind = row.key;
           const title = kind[0].toUpperCase() + kind.slice(1);
-          const options = kind === "integration" ? [...new Map(this._deviceChoices().flatMap((d) => d.integrations.map((i) => [i.domain, i.name]))).entries()] : Object.entries(this._hass?.[kind === "area" ? "areas" : "labels"] ?? {}).map(([id, item]) => [id, item.name || id]);
+          const options = kind === "integration" ? [
+            ...new Map(
+              this._deviceChoices().flatMap(
+                (d) => d.integrations.map(
+                  (i) => [i.domain, i.name]
+                )
+              )
+            ).entries()
+          ] : Object.entries(
+            this._hass?.[kind === "area" ? "areas" : "labels"] ?? {}
+          ).map(([id, item]) => [id, item.name || id]);
           options.sort((a, b) => a[1].localeCompare(b[1]) || a[0].localeCompare(b[0]));
           const exact = options.find(([id]) => id === row.pattern);
           const named = options.filter(([, name]) => name === row.pattern);
@@ -1156,32 +1442,62 @@
             commit(false);
           });
           customPattern.hidden = selected !== custom;
-          line.append(select(title, selected, [["", `Select ${kind}…`], ...options.map(([id, name]) => [id, kind === "integration" && name !== id ? `${name} (${id})` : name]), [custom, "Custom pattern…"]], (v) => {
-            if (v === custom) {
-              customPattern.hidden = false;
-              customPattern.querySelector("input").focus();
-              return;
-            }
-            row.pattern = v;
-            commit(true);
-          }));
+          line.append(
+            select(
+              title,
+              selected,
+              [
+                ["", `Select ${kind}…`],
+                ...options.map(
+                  ([id, name]) => [
+                    id,
+                    kind === "integration" && name !== id ? `${name} (${id})` : name
+                  ]
+                ),
+                [custom, "Custom pattern…"]
+              ],
+              (v) => {
+                if (v === custom) {
+                  customPattern.hidden = false;
+                  customPattern.querySelector("input").focus();
+                  return;
+                }
+                row.pattern = v;
+                commit(true);
+              }
+            )
+          );
         } else
-          line.append(input("Pattern", row.pattern, (v) => {
-            row.pattern = v;
-            commit(false);
-          }));
-        line.append(button("Remove field", () => {
-          rows.splice(index, 1);
-          commit(true);
-        }, "remove", rows.length === 1));
+          line.append(
+            input("Pattern", row.pattern, (v) => {
+              row.pattern = v;
+              commit(false);
+            })
+          );
+        line.append(
+          button(
+            "Remove field",
+            () => {
+              rows.splice(index, 1);
+              commit(true);
+            },
+            "remove",
+            rows.length === 1
+          )
+        );
         box.append(line);
-        if (customPattern)
-          box.append(customPattern);
+        if (customPattern) box.append(customPattern);
       });
-      box.append(button("+ Add match field", () => {
-        rows.push({ key: rows.at(-1).key, pattern: "" });
-        commit(true);
-      }, "add"));
+      box.append(
+        button(
+          "+ Add match field",
+          () => {
+            rows.push({ key: rows.at(-1).key, pattern: "" });
+            commit(true);
+          },
+          "add"
+        )
+      );
       return box;
     }
     _deviceRules(section, key) {
@@ -1193,41 +1509,79 @@
           const box = el("div", "rule");
           const line = el("div", "line");
           const info = el("div", "grow");
-          info.append(el("h4", "", d?.name ?? "Unknown device"), el("p", "hint", this._deviceDetails(d)));
+          info.append(
+            el("h4", "", d?.name ?? "Unknown device"),
+            el("p", "hint", this._deviceDetails(d))
+          );
           info.title = rule.id;
-          line.append(info, button("Remove device", () => {
-            list.splice(index, 1);
-            this._change(true);
-          }, "remove"));
+          line.append(
+            info,
+            button(
+              "Remove device",
+              () => {
+                list.splice(index, 1);
+                this._change(true);
+              },
+              "remove"
+            )
+          );
           box.append(line);
           section.append(box);
         } else
-          section.append(this._rule(rule, deviceKeys, "name", (next, rebuild) => {
-            list[index] = next;
-            this._change(rebuild);
-          }, () => {
-            list.splice(index, 1);
-            this._change(true);
-          }));
+          section.append(
+            this._rule(
+              rule,
+              deviceKeys,
+              "name",
+              (next, rebuild) => {
+                list[index] = next;
+                this._change(rebuild);
+              },
+              () => {
+                list.splice(index, 1);
+                this._change(true);
+              }
+            )
+          );
       });
-      const picker2 = this._devicePicker((id) => {
-        this._draft.devices[key] = list;
-        list.push({ id });
-        this._change(true);
-      }, new Set(list.filter((r) => isObject(r) && Object.keys(r).length === 1 && typeof r.id === "string").map((r) => r.id)));
-      section.append(this._ruleActions(picker2, button("+ Add wildcard / rule", () => {
-        this._draft.devices[key] = list;
-        list.push({ name: "" });
-        this._change(true);
-      }, "add")));
+      const picker2 = this._devicePicker(
+        (id) => {
+          this._draft.devices[key] = list;
+          list.push({ id });
+          this._change(true);
+        },
+        new Set(
+          list.filter(
+            (r) => isObject(r) && Object.keys(r).length === 1 && typeof r.id === "string"
+          ).map((r) => r.id)
+        )
+      );
+      section.append(
+        this._ruleActions(
+          picker2,
+          button(
+            "+ Add wildcard / rule",
+            () => {
+              this._draft.devices[key] = list;
+              list.push({ name: "" });
+              this._change(true);
+            },
+            "add"
+          )
+        )
+      );
     }
     _columnRules(c) {
-      return c.match ?? [Object.fromEntries(entityKeys.filter((k) => k !== "name" && c[k] !== void 0).map((k) => [k, c[k]]))];
+      return c.match ?? [
+        Object.fromEntries(
+          entityKeys.filter(
+            (k) => k !== "name" && c[k] !== void 0
+          ).map((k) => [k, c[k]])
+        )
+      ];
     }
     _writeRules(c, rules) {
-      for (const k of entityKeys)
-        if (k !== "name")
-          delete c[k];
+      for (const k of entityKeys) if (k !== "name") delete c[k];
       c.match = rules;
     }
     _materializeIds() {
@@ -1243,93 +1597,173 @@
         cols.splice(index + delta, 0, item);
         this._change(true);
       };
-      head.append(button("↑ Move up", () => move(-1), "", index === 0), button("↓ Move down", () => move(1), "", index === cols.length - 1), button("Remove", () => {
-        this._materializeIds();
-        if (this._draft.sort?.by === c.id)
-          this._draft.sort.by = "device";
-        cols.splice(index, 1);
-        this._change(true);
-      }, "remove"));
+      head.append(
+        button("↑ Move up", () => move(-1), "", index === 0),
+        button("↓ Move down", () => move(1), "", index === cols.length - 1),
+        button(
+          "Remove",
+          () => {
+            this._materializeIds();
+            if (this._draft.sort?.by === c.id) this._draft.sort.by = "device";
+            cols.splice(index, 1);
+            this._change(true);
+          },
+          "remove"
+        )
+      );
       box.append(head);
       const general = el("div", "column-fields");
-      general.append(input("Column name", c.name, (v) => {
-        c.name = v;
-        box.parentElement.querySelector("summary").textContent = `Column ${index + 1} · ${v || "Unnamed"}`;
-        this._change();
-      }), select("Display type", c.type ?? "value", [["value", "Value"], ["number", "Number"], ["fault", "Fault / OK"]], (v) => {
-        c.type = v;
-        if (v !== "number") {
-          delete c.thresholds;
-          delete c.bar;
-          delete c.decimals;
-        }
-        if (v !== "fault")
-          delete c.alert_state;
-        this._change(true);
-      }));
+      general.append(
+        input("Column name", c.name, (v) => {
+          c.name = v;
+          box.parentElement.querySelector("summary").textContent = `Column ${index + 1} · ${v || "Unnamed"}`;
+          this._change();
+        }),
+        select(
+          "Display type",
+          c.type ?? "value",
+          [
+            ["value", "Value"],
+            ["number", "Number"],
+            ["fault", "Fault / OK"]
+          ],
+          (v) => {
+            c.type = v;
+            if (v !== "number") {
+              delete c.thresholds;
+              delete c.bar;
+              delete c.decimals;
+            }
+            if (v !== "fault") delete c.alert_state;
+            this._change(true);
+          }
+        )
+      );
       box.append(general);
       const matching = el("div", "column-fields");
-      matching.append(select("Match mode", c.match_mode ?? "single", [["single", "Single entity"], ["multiple", "Multiple entities"]], (v) => {
-        c.match_mode = v;
-        this._change(true);
-      }));
+      matching.append(
+        select(
+          "Match mode",
+          c.match_mode ?? "single",
+          [
+            ["single", "Single entity"],
+            ["multiple", "Multiple entities"]
+          ],
+          (v) => {
+            c.match_mode = v;
+            this._change(true);
+          }
+        )
+      );
       if (c.match_mode === "multiple")
-        matching.append(select("Multiple entity layout", c.multi_layout ?? "horizontal", [["horizontal", "Horizontal"], ["vertical", "Vertical"], ["expandable", "Expandable"]], (v) => {
-          c.multi_layout = v;
-          this._change();
-        }));
+        matching.append(
+          select(
+            "Multiple entity layout",
+            c.multi_layout ?? "horizontal",
+            [
+              ["horizontal", "Horizontal"],
+              ["vertical", "Vertical"],
+              ["expandable", "Expandable"]
+            ],
+            (v) => {
+              c.multi_layout = v;
+              this._change();
+            }
+          )
+        );
       box.append(matching);
-      box.append(check("Required sensor (flag if missing)", c.required === true, (v) => {
-        c.required = v;
-        this._change();
-      }));
+      box.append(
+        check("Required sensor (flag if missing)", c.required === true, (v) => {
+          c.required = v;
+          this._change();
+        })
+      );
       if (c.type === "fault")
-        box.append(select("Fault when state is", c.alert_state ?? "on", [["on", "On"], ["off", "Off"]], (v) => {
-          c.alert_state = v;
-          this._change();
-        }));
+        box.append(
+          select(
+            "Fault when state is",
+            c.alert_state ?? "on",
+            [
+              ["on", "On"],
+              ["off", "Off"]
+            ],
+            (v) => {
+              c.alert_state = v;
+              this._change();
+            }
+          )
+        );
       if (c.type === "number") {
-        box.append(input("Decimal places (blank = HA default)", c.decimals, (v) => {
-          if (v === null)
-            delete c.decimals;
-          else
-            c.decimals = v;
-          this._change();
-        }, "number"));
-        box.append(check("Color by warning / critical thresholds", !!c.thresholds, (v) => {
-          if (v)
-            c.thresholds = { warning: null, critical: null };
-          else
-            delete c.thresholds;
-          this._change(true);
-        }));
+        box.append(
+          input(
+            "Decimal places (blank = HA default)",
+            c.decimals,
+            (v) => {
+              if (v === null) delete c.decimals;
+              else c.decimals = v;
+              this._change();
+            },
+            "number"
+          )
+        );
+        box.append(
+          check("Color by warning / critical thresholds", !!c.thresholds, (v) => {
+            if (v) c.thresholds = { warning: null, critical: null };
+            else delete c.thresholds;
+            this._change(true);
+          })
+        );
         if (c.thresholds) {
           const g = el("div", "grid");
           for (const k of ["warning", "critical"])
-            g.append(input(k === "warning" ? "Warning ≥" : "Critical ≥", c.thresholds[k], (v) => {
-              c.thresholds[k] = v;
-              this._change();
-            }, "number"));
-          box.append(g, el("p", "hint", "Use limits appropriate for the device and reported unit."));
+            g.append(
+              input(
+                k === "warning" ? "Warning ≥" : "Critical ≥",
+                c.thresholds[k],
+                (v) => {
+                  c.thresholds[k] = v;
+                  this._change();
+                },
+                "number"
+              )
+            );
+          box.append(
+            g,
+            el("p", "hint", "Use limits appropriate for the device and reported unit.")
+          );
         }
-        box.append(check("Show progress bar", !!c.bar, (v) => {
-          if (v)
-            c.bar = { min: 0, max: 100 };
-          else
-            delete c.bar;
-          this._change(true);
-        }));
+        box.append(
+          check("Show progress bar", !!c.bar, (v) => {
+            if (v) c.bar = { min: 0, max: 100 };
+            else delete c.bar;
+            this._change(true);
+          })
+        );
         if (c.bar) {
           const g = el("div", "grid");
           for (const k of ["min", "max"])
-            g.append(input(k === "min" ? "Bar minimum" : "Bar maximum", c.bar[k], (v) => {
-              c.bar[k] = v;
-              this._change();
-            }, "number"));
+            g.append(
+              input(
+                k === "min" ? "Bar minimum" : "Bar maximum",
+                c.bar[k],
+                (v) => {
+                  c.bar[k] = v;
+                  this._change();
+                },
+                "number"
+              )
+            );
           box.append(g);
         }
       }
-      box.append(el("h4", "", "Entity matching"), el("p", "hint", c.match_mode === "multiple" ? "All matching rules contribute entities, without duplicates. Each reading is evaluated independently. A required column needs at least one match." : "Each rule can match a different sensor type or naming convention. Rules are tried in order for each device; the first matching rule is used. Multiple matches within a rule are ambiguous."));
+      box.append(
+        el("h4", "", "Entity matching"),
+        el(
+          "p",
+          "hint",
+          c.match_mode === "multiple" ? "All matching rules contribute entities, without duplicates. Each reading is evaluated independently. A required column needs at least one match." : "Each rule can match a different sensor type or naming convention. Rules are tried in order for each device; the first matching rule is used. Multiple matches within a rule are ambiguous."
+        )
+      );
       const rules = this._columnRules(c);
       rules.forEach((r, i) => {
         const shift = (delta) => {
@@ -1340,30 +1774,54 @@
         };
         shift.up = i > 0;
         shift.down = i < rules.length - 1;
-        box.append(this._rule(r, entityKeys, "entity", (next, rebuild) => {
-          rules[i] = next;
-          this._writeRules(c, rules);
-          this._change(rebuild);
-        }, () => {
-          rules.splice(i, 1);
+        box.append(
+          this._rule(
+            r,
+            entityKeys,
+            "entity",
+            (next, rebuild) => {
+              rules[i] = next;
+              this._writeRules(c, rules);
+              this._change(rebuild);
+            },
+            () => {
+              rules.splice(i, 1);
+              this._writeRules(c, rules);
+              this._change(true);
+            },
+            shift
+          )
+        );
+      });
+      const sample = picker(
+        "Add rule from an existing entity",
+        "Type an entity name, ID or device…",
+        () => this._sampleOptions(this._matchedDevices()),
+        (rule) => {
+          const empty = rules.findIndex(
+            (r) => isObject(r) && (!Object.keys(r).length || Object.keys(r).length === 1 && r.entity === "")
+          );
+          if (empty !== -1) rules[empty] = rule;
+          else rules.push(rule);
           this._writeRules(c, rules);
           this._change(true);
-        }, shift));
-      });
-      const sample = picker("Add rule from an existing entity", "Type an entity name, ID or device…", () => this._sampleOptions(this._matchedDevices()), (rule) => {
-        const empty = rules.findIndex((r) => isObject(r) && (!Object.keys(r).length || Object.keys(r).length === 1 && r.entity === ""));
-        if (empty !== -1)
-          rules[empty] = rule;
-        else
-          rules.push(rule);
-        this._writeRules(c, rules);
-        this._change(true);
-      }, "No matching entities on the selected devices.");
-      box.append(this._ruleActions(sample, button("+ Add matching rule", () => {
-        rules.push({ entity: "" });
-        this._writeRules(c, rules);
-        this._change(true);
-      }, "add")));
+        },
+        "No matching entities on the selected devices."
+      );
+      box.append(
+        this._ruleActions(
+          sample,
+          button(
+            "+ Add matching rule",
+            () => {
+              rules.push({ entity: "" });
+              this._writeRules(c, rules);
+              this._change(true);
+            },
+            "add"
+          )
+        )
+      );
       const coverage = el("p", "hint");
       this._coverage.push({ column: c, node: coverage });
       box.append(coverage);
@@ -1371,65 +1829,119 @@
     }
     _render() {
       const d = this._draft;
-      if (!d)
-        return;
+      if (!d) return;
       for (const panel of this._root.querySelectorAll("details.panel")) {
-        if (panel.open)
-          this._expanded.add(panel._panelKey);
-        else
-          this._expanded.delete(panel._panelKey);
+        if (panel.open) this._expanded.add(panel._panelKey);
+        else this._expanded.delete(panel._panelKey);
       }
       this._coverage = [];
       this._sortSelect = null;
       this._error = el("div", "error");
       this._error.setAttribute("role", "alert");
       const general = this._section("General");
-      general.append(input("Title", d.title ?? "Device Health", (v) => {
-        d.title = v;
-        this._change();
-      }));
-      const checks = el("div", "line");
-      for (const [key, label] of [["show_header", "Show header"], ["show_summary", "Show device count"], ["show_search", "Show search"], ["show_filters", "Show filters"]])
-        checks.append(check(label, d[key] !== false, (v) => {
-          d[key] = v;
+      general.append(
+        input("Title", d.title ?? "Device Health", (v) => {
+          d.title = v;
           this._change();
-        }));
+        })
+      );
+      const checks = el("div", "line");
+      for (const [key, label] of [
+        ["show_header", "Show header"],
+        ["show_summary", "Show device count"],
+        ["show_search", "Show search"],
+        ["show_filters", "Show filters"]
+      ])
+        checks.append(
+          check(label, d[key] !== false, (v) => {
+            d[key] = v;
+            this._change();
+          })
+        );
       general.append(checks);
       const sort = el("div", "grid");
-      const by = select("Default sort column", d.sort?.by ?? "device", this._sortOptions(), (v) => {
-        d.sort = { ...d.sort, by: v, direction: d.sort?.direction ?? "asc" };
-        this._change();
-      });
+      const by = select(
+        "Default sort column",
+        d.sort?.by ?? "device",
+        this._sortOptions(),
+        (v) => {
+          d.sort = { ...d.sort, by: v, direction: d.sort?.direction ?? "asc" };
+          this._change();
+        }
+      );
       this._sortSelect = by.querySelector("select");
-      sort.append(by, select("Sort direction", d.sort?.direction ?? "asc", [["asc", "Ascending"], ["desc", "Descending"]], (v) => {
-        d.sort = { ...d.sort, by: d.sort?.by ?? "device", direction: v };
-        this._change();
-      }));
-      general.append(sort, select("Default filter", d.default_filter ?? "all", filterOptions, (v) => {
-        d.default_filter = v;
-        this._change();
-      }), el("p", "hint", "Applied when the card opens, even if filters are hidden. None shows all selected devices."));
-      const devices = this._section("Devices", "Include rules are ORed; exclusions override includes. Use * and ? as wildcards, or pick an exact device.");
+      sort.append(
+        by,
+        select(
+          "Sort direction",
+          d.sort?.direction ?? "asc",
+          [
+            ["asc", "Ascending"],
+            ["desc", "Descending"]
+          ],
+          (v) => {
+            d.sort = { ...d.sort, by: d.sort?.by ?? "device", direction: v };
+            this._change();
+          }
+        )
+      );
+      general.append(
+        sort,
+        select("Default filter", d.default_filter ?? "all", filterOptions, (v) => {
+          d.default_filter = v;
+          this._change();
+        }),
+        el(
+          "p",
+          "hint",
+          "Applied when the card opens, even if filters are hidden. None shows all selected devices."
+        )
+      );
+      const devices = this._section(
+        "Devices",
+        "Include rules are ORed; exclusions override includes. Use * and ? as wildcards, or pick an exact device."
+      );
       const includes = el("section"), excludes = el("section");
       this._deviceRules(includes, "include");
       this._deviceRules(excludes, "exclude");
-      devices.append(this._panel("include", "Include devices", includes), this._panel("exclude", "Exclude devices", excludes));
+      devices.append(
+        this._panel("include", "Include devices", includes),
+        this._panel("exclude", "Exclude devices", excludes)
+      );
       this._deviceCount = el("p", "hint");
       devices.append(this._deviceCount);
-      const columns = this._section("Columns", "Each device has one row. Choose the sensors and display type for each column. Changing type clears options that do not apply.");
+      const columns = this._section(
+        "Columns",
+        "Each device has one row. Choose the sensors and display type for each column. Changing type clears options that do not apply."
+      );
       d.columns.forEach((c, i) => columns.append(this._column(c, i)));
-      columns.append(button("+ Add column", () => {
-        this._materializeIds();
-        const used = new Set(d.columns.map((c) => c.id));
-        let n = d.columns.length;
-        while (used.has(`column_${n}`))
-          n++;
-        const column = { id: `column_${n}`, name: "New column", type: "value", match: [{ entity: "" }] };
-        d.columns.push(column);
-        this._expanded.add(column);
-        this._change(true);
-      }, "add"));
-      this._root.replaceChildren(this._error, this._panel("general", "General", general), this._panel("devices", "Devices", devices), this._panel("columns", "Columns", columns));
+      columns.append(
+        button(
+          "+ Add column",
+          () => {
+            this._materializeIds();
+            const used = new Set(d.columns.map((c) => c.id));
+            let n = d.columns.length;
+            while (used.has(`column_${n}`)) n++;
+            const column = {
+              id: `column_${n}`,
+              name: "New column",
+              type: "value",
+              match: [{ entity: "" }]
+            };
+            d.columns.push(column);
+            this._expanded.add(column);
+            this._change(true);
+          },
+          "add"
+        )
+      );
+      this._root.replaceChildren(
+        this._error,
+        this._panel("general", "General", general),
+        this._panel("devices", "Devices", devices),
+        this._panel("columns", "Columns", columns)
+      );
       this._refresh();
     }
   };
@@ -1440,6 +1952,11 @@
     customElements.define(TAG, DeviceHealthCard);
     const host = window;
     host.customCards = host.customCards || [];
-    host.customCards.push({ type: TAG, name: "Device Health Card", description: "Device-centric diagnostic table with configurable sensor columns, wildcard discovery and a visual editor.", preview: true });
+    host.customCards.push({
+      type: TAG,
+      name: "Device Health Card",
+      description: "Device-centric diagnostic table with configurable sensor columns, wildcard discovery and a visual editor.",
+      preview: true
+    });
   }
 })();

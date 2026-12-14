@@ -1,0 +1,17 @@
+# Generated output and dependencies
+/dist/
+/node_modules/
+/package-lock.json
+/.build/
+/.artifacts/
+/.coverage-raw/
+/.perf-raw/
+/coverage/
+/reports/
+/playwright-report/
+/test-results/
+/.venv/
+/venv/
+/.git/
+/images/
+/LICENSE

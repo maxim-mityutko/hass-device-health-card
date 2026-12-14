@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript"],
+  "env": { "browser": true, "es2022": true },
+  "categories": { "correctness": "error" },
+  "rules": {
+    "eslint/curly": "warn",
+    "typescript/no-floating-promises": "warn",
+    "typescript/no-misused-promises": "warn",
+    "typescript/no-unnecessary-type-assertion": "warn"
+  },
+  "ignorePatterns": ["dist/**", "node_modules/**", ".artifacts/**", "coverage/**"]
+}
