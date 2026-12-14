@@ -153,8 +153,9 @@ export class DeviceHealthCard extends HTMLElement {
             previous.default_filter !== this._config.default_filter ||
             !this._config.show_filters ||
             !previous.show_filters
-        )
+        ) {
             this._filter = this._config.default_filter;
+        }
         if (!this._config.show_search) {
             this._query = '';
             this._input.value = '';
@@ -179,13 +180,21 @@ export class DeviceHealthCard extends HTMLElement {
         const request = integrationMetadata(h);
         if (request !== this._integrationRequest) {
             this._integrationRequest = request;
-            if (request && !request.result)
-                request.promise!.then(() => {
-                    if (this._integrationRequest === request) {
-                        this._registry = null;
-                        this._update();
-                    }
-                });
+            if (request && !request.result) {
+                request
+                    .promise!.then(() => {
+                        if (this._integrationRequest === request) {
+                            this._registry = null;
+                            this._update();
+                        }
+                    })
+                    .catch((error: unknown) => {
+                        console.error(
+                            'Device Health Card: Failed to update integration metadata',
+                            error,
+                        );
+                    });
+            }
         }
         return usableMetadata(this, request);
     }
@@ -196,7 +205,9 @@ export class DeviceHealthCard extends HTMLElement {
         return { columns: 12, min_columns: 6, rows: 'auto' };
     }
     _update() {
-        if (!this._config) return;
+        if (!this._config) {
+            return;
+        }
         const { title, show_header, show_summary, show_search, show_filters } = this._config;
         if (this._visibilityConfig !== this._config) {
             this._visibilityConfig = this._config;
@@ -241,13 +252,16 @@ export class DeviceHealthCard extends HTMLElement {
             metadata &&
             !metadata.failed &&
             this._integrationRequest?.result !== metadata;
-        if (this._metadataNotice.hidden === Boolean(notice)) this._metadataNotice.hidden = !notice;
+        if (this._metadataNotice.hidden === Boolean(notice)) {
+            this._metadataNotice.hidden = !notice;
+        }
         if (notice) {
             const message = this._integrationRequest?.result?.failed
                 ? 'Integration refresh failed; using cached integration metadata.'
                 : 'Refreshing integration metadata; using cached integration metadata.';
-            if (this._metadataNotice.textContent !== message)
+            if (this._metadataNotice.textContent !== message) {
                 this._metadataNotice.textContent = message;
+            }
         }
         const registry = [
             h.devices,
@@ -270,23 +284,35 @@ export class DeviceHealthCard extends HTMLElement {
         const formatChanged = !this._format || !sameRefs(format, this._format);
         this._format = format;
         let changed = rebuild;
-        for (const plan of this._plans)
-            if (updatePlan(plan, this._config.columns, h, formatChanged)) changed = true;
-        if (!changed) return;
+        for (const plan of this._plans) {
+            if (updatePlan(plan, this._config.columns, h, formatChanged)) {
+                changed = true;
+            }
+        }
+        if (!changed) {
+            return;
+        }
         this._rows = this._plans.map((p) => p.row!);
         this._renderTable();
     }
     _renderTable() {
-        if (!this._config || !this._registry) return;
+        if (!this._config || !this._registry) {
+            return;
+        }
         const rows = this._rows ?? [];
         const summary = `Total: ${rows.length}`;
-        if (this._summary.textContent !== summary)
+        if (this._summary.textContent !== summary) {
             this._summary.replaceChildren(el('span', 'pill neutral', summary));
+        }
         for (const [key, b] of this._filterButtons) {
             const pressed = String(key === this._filter),
                 text = `${key[0].toUpperCase() + key.slice(1)} (${rows.filter(predicates[key]).length})`;
-            if (b.getAttribute('aria-pressed') !== pressed) b.setAttribute('aria-pressed', pressed);
-            if (b.textContent !== text) b.textContent = text;
+            if (b.getAttribute('aria-pressed') !== pressed) {
+                b.setAttribute('aria-pressed', pressed);
+            }
+            if (b.textContent !== text) {
+                b.textContent = text;
+            }
         }
         const filtered = rows.filter(
             (r) => predicates[this._filter](r) && matchesSearch(r, this._query),
@@ -334,18 +360,21 @@ export class DeviceHealthCard extends HTMLElement {
         // Reconcile visible rows by registry ID; only changed cells are rebuilt.
         // Remove hidden rows from the cache so filtering does not retain detached DOM.
         const visible = new Set(filtered.map((r) => r.id));
-        for (const [id, item] of this._renderedRows)
+        for (const [id, item] of this._renderedRows) {
             if (!visible.has(id)) {
                 item.tr.remove();
                 this._renderedRows.delete(id);
             }
+        }
         let cursor = this._tbody.firstChild;
         for (const r of filtered) {
             let item = this._renderedRows.get(r.id);
             if (!item) {
                 const tr = el('tr');
                 tr.append(el('td'));
-                for (let i = 0; i < columns.length; i++) tr.append(el('td'));
+                for (let i = 0; i < columns.length; i++) {
+                    tr.append(el('td'));
+                }
                 item = { tr, row: null };
                 this._renderedRows.set(r.id, item);
             }
@@ -383,14 +412,19 @@ export class DeviceHealthCard extends HTMLElement {
                 });
                 item.row = r;
             }
-            if (tr !== cursor) this._tbody.insertBefore(tr, cursor);
-            else cursor = cursor.nextSibling;
+            if (tr !== cursor) {
+                this._tbody.insertBefore(tr, cursor);
+            } else {
+                cursor = cursor.nextSibling;
+            }
         }
         this._scroll.hidden = filtered.length === 0;
         this._message.hidden = filtered.length > 0;
         const message = rows.length
             ? 'No devices match the current search or filter.'
             : 'No devices match devices.include / devices.exclude.';
-        if (this._message.textContent !== message) this._message.textContent = message;
+        if (this._message.textContent !== message) {
+            this._message.textContent = message;
+        }
     }
 }

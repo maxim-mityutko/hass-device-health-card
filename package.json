@@ -16,7 +16,7 @@
     "test:performance": "playwright test --config=tests/playwright.config.ts --project=chromium --grep @performance",
     "test": "npm run lint && npm run format:check && npm run build && npm run validate:repository && npm run test:unit && npm run test:browser && npm run test:performance",
     "validate:repository": "node scripts/validate-repository.mjs",
-    "lint": "oxlint --type-aware src",
+    "lint": "oxlint --type-aware --deny-warnings src",
     "lint:fix": "oxlint --type-aware --fix src",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

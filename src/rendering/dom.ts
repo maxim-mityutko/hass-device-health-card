@@ -6,8 +6,12 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 export function el(tag: string, cls?: string, text?: string): HTMLElement;
 export function el(tag: string, cls?: string, text?: string): HTMLElement {
     const node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text !== undefined) node.textContent = text;
+    if (cls) {
+        node.className = cls;
+    }
+    if (text !== undefined) {
+        node.textContent = text;
+    }
     return node;
 }
 export function icon(name: string) {

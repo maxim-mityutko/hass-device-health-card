@@ -32,7 +32,9 @@ function renderReading(
             ),
         );
     }
-    if (col.type === 'fault' && ICONS[c.status]) value.append(icon(ICONS[c.status]!));
+    if (col.type === 'fault' && ICONS[c.status]) {
+        value.append(icon(ICONS[c.status]!));
+    }
     value.append(el('span', '', c.text));
     parent.append(value);
     if (c.bar !== undefined) {
@@ -94,8 +96,11 @@ export function renderCell(
         );
     };
     toggle.addEventListener('click', () => {
-        if (expandedCells.has(key)) expandedCells.delete(key);
-        else expandedCells.add(key);
+        if (expandedCells.has(key)) {
+            expandedCells.delete(key);
+        } else {
+            expandedCells.add(key);
+        }
         sync();
     });
     sync();

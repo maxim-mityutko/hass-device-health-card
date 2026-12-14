@@ -2,23 +2,25 @@ import type { Match, Column, HomeAssistant, Reading, MatchedEntity, Cell } from 
 import { resolve } from './matching.ts';
 const unavailable = new Set(['unavailable', 'unknown']);
 export function evaluate(match: Match, col: Column, hass: HomeAssistant): Reading {
-    if (match.ambiguous)
+    if (match.ambiguous) {
         return {
             status: 'unknown',
             text: 'Ambiguous',
             title: `Multiple matches: ${match.ambiguous.join(', ')}`,
             sort: null,
         };
-    if (!match.id)
+    }
+    if (!match.id) {
         return {
             status: col.required ? 'unknown' : 'missing',
             text: col.required ? 'Missing' : '—',
             title: col.required ? 'Required entity not found' : 'No matching entity',
             sort: null,
         };
+    }
     const id = match.id,
         s = hass.states[id];
-    if (!s || unavailable.has(s.state))
+    if (!s || unavailable.has(s.state)) {
         return {
             id,
             status: 'unknown',
@@ -26,8 +28,9 @@ export function evaluate(match: Match, col: Column, hass: HomeAssistant): Readin
             title: id,
             sort: null,
         };
+    }
     if (col.type === 'fault') {
-        if (!['on', 'off'].includes(s.state))
+        if (!['on', 'off'].includes(s.state)) {
             return {
                 id,
                 status: 'unknown',
@@ -35,6 +38,7 @@ export function evaluate(match: Match, col: Column, hass: HomeAssistant): Readin
                 title: `${id}: ${s.state}`,
                 sort: null,
             };
+        }
         const alert = s.state === col.alert_state;
         return {
             id,
@@ -46,7 +50,7 @@ export function evaluate(match: Match, col: Column, hass: HomeAssistant): Readin
     }
     if (col.type === 'number') {
         const n = typeof s.state === 'string' && s.state.trim() !== '' ? Number(s.state) : NaN;
-        if (!Number.isFinite(n))
+        if (!Number.isFinite(n)) {
             return {
                 id,
                 status: 'unknown',
@@ -54,6 +58,7 @@ export function evaluate(match: Match, col: Column, hass: HomeAssistant): Readin
                 title: `${id}: ${s.state}`,
                 sort: null,
             };
+        }
         const t = col.thresholds;
         const status = !t
             ? 'neutral'
@@ -100,8 +105,14 @@ export function evaluateCell(
             e.entity_id,
     }));
     const counts = new Map<string, number>();
-    for (const v of values) counts.set(v.label!, (counts.get(v.label!) || 0) + 1);
-    for (const v of values) if (counts.get(v.label!)! > 1) v.label = v.id;
+    for (const v of values) {
+        counts.set(v.label!, (counts.get(v.label!) || 0) + 1);
+    }
+    for (const v of values) {
+        if (counts.get(v.label!)! > 1) {
+            v.label = v.id;
+        }
+    }
     const valid = values.map((v) => v.sort).filter((v) => v != null);
     // Numeric/fault columns sort by the maximum valid value; text uses the first valid match.
     const sort = valid.length

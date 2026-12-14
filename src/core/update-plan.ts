@@ -39,8 +39,9 @@ function selectorAttributesChanged(
 ) {
     for (let i = 0; i < entries.length; i++) {
         const a = states[entries[i].entity_id]?.attributes;
-        if (a?.friendly_name !== previous[2 * i] || a?.device_class !== previous[2 * i + 1])
+        if (a?.friendly_name !== previous[2 * i] || a?.device_class !== previous[2 * i + 1]) {
             return true;
+        }
     }
     return false;
 }
@@ -59,7 +60,9 @@ export function updatePlan(
     let rematch = false;
     if (plan.attrs) {
         rematch = selectorAttributesChanged(plan.device.entries, states, plan.attrs);
-        if (rematch) plan.attrs = selectorAttributes(plan.device.entries, states);
+        if (rematch) {
+            plan.attrs = selectorAttributes(plan.device.entries, states);
+        }
     }
     let changed = !plan.row;
     for (let i = 0; i < columns.length; i++) {
@@ -74,8 +77,9 @@ export function updatePlan(
             cell.refs &&
             !(formatChanged && col.type === 'value') &&
             cell.ids.every((id, j) => states[id] === cell.refs![j])
-        )
+        ) {
             continue;
+        }
         cell.refs = cell.ids.map((id) => states[id]);
         const value = evaluateCell(plan.device.entries, col, hass, cell.match);
         // A timestamp-only update may replace a state object without changing its display.
@@ -84,6 +88,8 @@ export function updatePlan(
             changed = true;
         }
     }
-    if (changed) plan.row = { ...plan.info, cells: plan.cells.map((c) => c.value!) };
+    if (changed) {
+        plan.row = { ...plan.info, cells: plan.cells.map((c) => c.value!) };
+    }
     return changed;
 }

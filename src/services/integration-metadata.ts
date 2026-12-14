@@ -26,15 +26,18 @@ export function configEntryIds(device: DeviceEntry): string[] {
     ];
 }
 export function registrySignature(devices: HomeAssistant['devices']) {
-    if (!registrySignatures.has(devices))
+    if (!registrySignatures.has(devices)) {
         registrySignatures.set(
             devices,
             JSON.stringify([...new Set(Object.values(devices).flatMap(configEntryIds))].sort()),
         );
+    }
     return registrySignatures.get(devices);
 }
 export function integrationMetadata(hass: HomeAssistant): MetadataRequest | null {
-    if (!hass?.devices || typeof hass.callWS !== 'function') return null;
+    if (!hass?.devices || typeof hass.callWS !== 'function') {
+        return null;
+    }
     const key = hass.connection || hass.devices,
         signature = registrySignature(hass.devices);
     let cached = integrationCache.get(key);
@@ -84,8 +87,9 @@ export function usableMetadata(
         owner._confirmedMetadata = { signature: request.signature, result: request.result };
         return request.result;
     }
-    if (request && owner._confirmedMetadata?.signature === request.signature)
+    if (request && owner._confirmedMetadata?.signature === request.signature) {
         return owner._confirmedMetadata!.result;
+    }
     return request?.result;
 }
 export function integrationName(hass: HomeAssistant, domain: string): string {
@@ -111,9 +115,15 @@ export function deviceIntegrations(
     const domains = new Set<string>();
     for (const id of ids) {
         const entry = metadata?.entries.get(id);
-        if (entry?.domain) domains.add(entry.domain);
+        if (entry?.domain) {
+            domains.add(entry.domain);
+        }
     }
     // Entity platform is an authoritative fallback when exposed by the frontend.
-    for (const entry of entries) if (entry.platform) domains.add(entry.platform);
+    for (const entry of entries) {
+        if (entry.platform) {
+            domains.add(entry.platform);
+        }
+    }
     return [...domains].sort().map((domain) => ({ domain, name: integrationName(hass, domain) }));
 }

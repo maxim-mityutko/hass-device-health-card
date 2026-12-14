@@ -34,15 +34,21 @@ export function picker<T>(
         for (const item of matches.slice(0, 30)) {
             const resultButton = button('', () => onPick(item.value));
             resultButton.append(el('span', 'result-name', item.name));
-            if (item.details) resultButton.append(el('span', 'hint', item.details));
+            if (item.details) {
+                resultButton.append(el('span', 'hint', item.details));
+            }
             results.append(resultButton);
         }
-        if (!matches.length) results.append(el('p', 'hint', emptyText));
+        if (!matches.length) {
+            results.append(el('p', 'hint', emptyText));
+        }
     };
     input.addEventListener('focus', render);
     input.addEventListener('input', render);
     input.addEventListener('click', () => {
-        if (popup.hidden) render();
+        if (popup.hidden) {
+            render();
+        }
     });
     picker.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
@@ -52,7 +58,9 @@ export function picker<T>(
         }
     });
     picker.addEventListener('focusout', (e) => {
-        if (!picker.contains(e.relatedTarget as Node | null)) hide();
+        if (!picker.contains(e.relatedTarget as Node | null)) {
+            hide();
+        }
     });
     picker.append(label, popup);
     return picker;

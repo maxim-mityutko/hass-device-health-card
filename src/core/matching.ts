@@ -55,14 +55,22 @@ export function resolve(
                 device_class: [a.device_class ?? e.device_class ?? e.original_device_class],
                 category: [e.entity_category],
             };
-            return Object.entries(rule).every(([k, v]) => matches(fields[k], v!));
+            return Object.entries(rule).every(([k, v]) => matches(fields[k], v));
         });
         if (multiple) {
-            for (const e of found) if (!collected.has(e.entity_id)) collected.set(e.entity_id, e);
+            for (const e of found) {
+                if (!collected.has(e.entity_id)) {
+                    collected.set(e.entity_id, e);
+                }
+            }
             continue;
         }
-        if (found.length === 1) return { id: found[0].entity_id };
-        if (found.length > 1) return { ambiguous: found.map((e) => e.entity_id) };
+        if (found.length === 1) {
+            return { id: found[0].entity_id };
+        }
+        if (found.length > 1) {
+            return { ambiguous: found.map((e) => e.entity_id) };
+        }
     }
     return multiple ? { entries: [...collected.values()] } : {};
 }
