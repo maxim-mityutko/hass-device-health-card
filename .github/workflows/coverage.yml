@@ -1,9 +1,5 @@
 name: TypeScript coverage
 on:
-  push:
-    branches: ['**']
-  pull_request:
-  workflow_dispatch:
   workflow_call:
 permissions:
   contents: read
@@ -20,6 +16,8 @@ jobs:
       - run: npm run typecheck
       - run: npx playwright install --with-deps chromium
       - run: npm run test:coverage
+        env:
+          DHC_REQUIRE_COVERAGE_BASELINE: '1'
       - run: git diff --exit-code -- dist/
       - uses: actions/upload-artifact@v7
         if: always()

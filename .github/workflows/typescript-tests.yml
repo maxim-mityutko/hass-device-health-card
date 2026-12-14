@@ -1,9 +1,5 @@
 name: TypeScript tests
 on:
-  push:
-    branches: ['**']
-  pull_request:
-  workflow_dispatch:
   workflow_call:
 permissions:
   contents: read
@@ -29,10 +25,10 @@ jobs:
         run: npm run test:unit
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - name: Run TypeScript browser regressions
-        run: npm run test:browser:ts -- --project=${{ matrix.engine }}
+        run: npm run test:browser -- --project=${{ matrix.engine }}
       - name: Run Chromium benchmarks without instrumentation
         if: matrix.engine == 'chromium'
-        run: npm run test:performance:ts
+        run: npm run test:performance
         env:
           DHC_PERF_DIR: .artifacts/performance
           DHC_JUNIT_PATH: .artifacts/performance-results.xml

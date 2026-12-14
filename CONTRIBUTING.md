@@ -1,80 +1,69 @@
 # Contributing to Device Health Card
 
-## Prerequisites
+## Development environment
 
-- Node.js 22.16 or newer and npm.
-- Python 3.12 or newer for the existing Playwright regression tests.
-- Chromium for the full regression and performance suite. Firefox/WebKit are optional additional targets.
+Use Node.js 22.16 or later and npm. No Python environment is required.
 
 ```bash
 npm ci
-python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
-python -m pip install -r tests/requirements.txt
-python -m playwright install chromium
+npx playwright install chromium firefox webkit
 ```
 
-On Linux, use `python -m playwright install --with-deps chromium` if browser system dependencies are missing. Set `CHROMIUM_PATH` to use an existing compatible Chromium executable. The full browser suite includes legacy standalone scripts wrapped by pytest; do not run the scripts by importing them.
+On Linux, use `npx playwright install --with-deps chromium firefox webkit` if system browser libraries are missing. `CHROMIUM_PATH` optionally selects an existing Chromium executable for local testing.
 
-## Build and tests
+## Build and quality checks
 
 ```bash
-npm run typecheck          # strict application TypeScript, unused-symbol checks
-npm run build              # regenerate dist/device-health-card.js
-npm run test:unit          # Node test runner; direct TypeScript imports
-npm run test:browser       # Chromium regression suite without performance tests
-npm run test:performance   # synthetic performance and lifecycle tests
-npm test                   # typecheck, build, unit and full browser suites
+npm run typecheck
+npm run lint
+npm run format:check
+npm run build
+npm run validate:repository
+npm test
 ```
 
-The browser suite uses the compiled distribution, not a mocked implementation. It supplies simulated Home Assistant registries and state objects. Unit tests use Node's native TypeScript type stripping; the strict application type check targets `src/`. Python browser tests are intentionally retained as an independent regression baseline.
+Use `npm run format` to format source and documentation, and `npm run lint:fix` for supported lint fixes. Review all fixes. Application correctness lint rules are errors; selected style and type-aware rules start as warnings. Type checking uses TypeScript 7; esbuild produces the self-contained JavaScript in `dist/`. All development dependencies are pinned by the npm lockfile. Do not edit the generated bundle manually. No external runtime dependencies are shipped.
 
-TypeScript and esbuild are pinned in `package.json` and `package-lock.json`. `npm run build` first performs strict TypeScript checking, then `scripts/build.mjs` bundles `src/index.ts` and its local imports into a self-contained browser IIFE using esbuild. No intermediate compiler output or custom module loader is needed. The bundle preserves the existing ES2022 target and class-field assignment semantics. Both tools are development dependencies; no external runtime dependencies are shipped with the card. ESLint/Prettier are not configured yet; strict compiler and unused-symbol checks are enforced. Source is formatted and generated distribution must never be edited directly.
+## Tests
+
+| Command                    | Purpose                                                                    |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `npm run test:unit`        | Direct-import Node.js TypeScript unit tests                                |
+| `npm run test:browser`     | Browser regression tests; use `-- --project=chromium` to select one engine |
+| `npm run test:performance` | Chromium-only synthetic performance and lifecycle benchmarks               |
+| `npm run test:coverage`    | Combined unit/browser Istanbul coverage mapped to TypeScript               |
+| `npm run coverage:check`   | Check the latest report against committed coverage thresholds              |
+
+`tests/playwright/` contains browser and performance scenarios. `tests/unit/` contains pure logic tests. The seven original browser smoke suites are retained in TypeScript as Chromium-only tests. The other functional tests run across Chromium, Firefox, and WebKit. All browser tests use the compiled card with simulated Home Assistant state and registry data. Live Home Assistant and HACS validation are separate manual steps.
+
+### Coverage
+
+Coverage uses a separate instrumented bundle under `.artifacts/`, never the HACS distribution. By default, unit tests and Chromium regressions contribute to coverage. The per-module JavaScript counters are mapped to original TypeScript locations using source maps. Non-executable types-only modules are excluded. Compiler transformations can affect statement and branch counts. Reports include text, HTML, JSON and LCOV, and are not committed.
+
+`tests/coverage-thresholds.json` defines the enforced minimums and aspirational targets. Set or raise the minimums intentionally after reviewing the measurements; do not lower them to make a regression pass. To explicitly record the current measurements as a baseline, run `npm run coverage:baseline` after a successful coverage run and review the diff before committing it.
+
+### Performance
+
+Benchmarks run without coverage instrumentation. Set `DHC_PERF_DIR=.artifacts/performance` to save results. Compare equivalent workloads on the same host/browser; wall-clock measurements are informational. Deterministic tests check work avoided, cache invalidation and DOM preservation.
 
 ## Architecture
 
-- `src/types.ts`, `src/constants.ts`, `src/config.ts`: frontend contracts, configuration defaults and validation.
-- `src/core/`: entity matching, diagnostics, filtering, sorting and incremental update plans.
+- `src/config.ts`, `src/types.ts`, `src/constants.ts`: configuration, defaults and contracts.
+- `src/core/`: matching, diagnostics, filtering, sorting and incremental update plans.
 - `src/services/`: device registry projection and cached read-only integration metadata.
-- `src/rendering/`: DOM helpers, cell rendering and dashboard styles.
-- `src/editor/`: native controls, searchable pickers and editor styles.
-- `src/device-health-card.ts`, `src/device-health-card-editor.ts`: component orchestration.
+- `src/rendering/` and `src/editor/`: native DOM controls, cell rendering and styles.
+- `src/device-health-card.ts` and `src/device-health-card-editor.ts`: component orchestration.
 - `src/index.ts`: custom-element registration.
-- `tests/unit/`, `tests/browser/`, `tests/legacy/`, `tests/performance/`: tests and independent regressions.
 - `dist/device-health-card.js`: the only runtime artifact, committed for HACS and manual installation.
 
-Keep configuration backwards-compatible. Changes to matching, diagnostics, or update caches need targeted regression tests. Preserve text-safe DOM creation and the read-only Home Assistant API boundary. Do not introduce service calls or external network requests without an explicit design decision.
+Keep configuration backwards-compatible. Changes to matching, diagnostics and caches need regression tests. Preserve safe DOM construction and the read-only Home Assistant API boundary. Do not introduce external network requests or service calls without an explicit design decision.
 
-## Coverage and benchmarks
+## Releases
 
-Reports are generated on demand; do not commit them. To collect Chromium V8 coverage and synthetic benchmark data:
+1. Run the tests and verify the card manually in Home Assistant.
+2. Use `npm version <version> --no-git-tag-version`, rebuild, and commit `package.json`, `package-lock.json` and the generated `dist/` file.
+3. Merge only when CI is green. Push a matching version tag `v<version>` from the intended commit on `main`.
+4. The release workflow reruns the reusable test workflow, validates version consistency and creates the release artifact. Review the draft, attach/verify the expected assets and publish it as a pre-release for HACS testing or as a stable release when ready.
+5. Keep release notes in GitHub Releases rather than the README.
 
-```bash
-mkdir -p .artifacts
-DHC_COVERAGE_DIR=.artifacts/coverage-raw DHC_PERF_DIR=.artifacts/performance \
-  python -m pytest -q --junitxml=.artifacts/results.xml
-python tests/coverage_report.py .artifacts/coverage-raw --output .artifacts/coverage.json
-```
-
-Coverage is V8-reported function and generated-JavaScript source-range coverage, not TypeScript statement or branch coverage. Benchmark times depend on browser, host load, layout and coverage instrumentation; compare builds using sequential runs with the same environment and coverage disabled. The deterministic update tests check work avoided rather than imposing brittle wall-clock limits.
-
-For additional browser checks:
-
-```bash
-python -m playwright install firefox webkit
-python -m pytest -q --engine=firefox -m 'not performance'
-python -m pytest -q --engine=webkit -m 'not performance'
-```
-
-The original seven browser scripts are Chromium-specific and skipped in those runs. GitHub Actions runs the additional browser matrix, but live Home Assistant and HACS installation are separate manual validation steps.
-
-## Repository and release
-
-1. Use a GitHub repository named `device-health-card`. Set its description and relevant topics (for example `home-assistant`, `lovelace`, `hacs`), and enable issues before public publication.
-2. Keep the repository private while reviewing the generated code. CI still runs, but official HACS validation is skipped for private repositories because HACS does not support them. Local HACS packaging checks still run.
-3. Before releasing, run `npm test` and verify the card manually in Home Assistant. Commit the regenerated `dist/device-health-card.js` alongside changes to `src/`.
-4. For a new release, use `npm version <version> --no-git-tag-version` to update the package and lockfile, rebuild, and commit. The bundle banner derives its version from `package.json`.
-5. Push a tag `v<version>` pointing to that commit. The release workflow checks that the tag matches `package.json`, reruns tests and publishes the compiled JavaScript and the accompanying LICENSE as separate release assets. Use GitHub Releases for release notes, not the README.
-6. Once ready, make the repository public to test custom HACS installation. HACS downloads from the repository or a release. Submission to the default HACS store is a separate process.
-
-CI checks that the committed distribution matches a fresh build. Coverage, JUnit XML and benchmark results are uploaded as workflow artifacts, not tracked in Git. Review dependency and workflow updates before merging.
+Reports and browser artifacts are generated on demand and uploaded by GitHub Actions. Do not commit generated reports, dependencies or caches.
