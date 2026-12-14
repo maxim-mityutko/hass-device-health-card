@@ -3,38 +3,35 @@ import type { Pattern, MatchedEntity, Column, States, Match } from '../types.ts'
 export const globCache = new Map<string, RegExp>(),
     globCacheLimit = 512;
 export const glob = (value: unknown, pattern: string): boolean => {
-  if (typeof value !== 'string') {
-    return false;
-  }
-
-  let regex = globCache.get(pattern);
-
-  if (!regex) {
-    const source = pattern.replace(
-      /[\\^$.*+?()[\]{}|]/g,
-      (char) => {
-        if (char === '*') {
-          return '.*';
-        }
-
-        if (char === '?') {
-          return '.';
-        }
-
-        return '\\' + char;
-      },
-    );
-
-    regex = new RegExp('^' + source + '$', 'i');
-
-    if (globCache.size >= globCacheLimit) {
-      globCache.delete(globCache.keys().next().value!);
+    if (typeof value !== 'string') {
+        return false;
     }
 
-    globCache.set(pattern, regex);
-  }
+    let regex = globCache.get(pattern);
 
-  return regex.test(value);
+    if (!regex) {
+        const source = pattern.replace(/[\\^$.*+?()[\]{}|]/g, (char) => {
+            if (char === '*') {
+                return '.*';
+            }
+
+            if (char === '?') {
+                return '.';
+            }
+
+            return '\\' + char;
+        });
+
+        regex = new RegExp('^' + source + '$', 'i');
+
+        if (globCache.size >= globCacheLimit) {
+            globCache.delete(globCache.keys().next().value!);
+        }
+
+        globCache.set(pattern, regex);
+    }
+
+    return regex.test(value);
 };
 export const matches = (values: unknown[], patterns: Pattern): boolean =>
     values.some((v) => (Array.isArray(patterns) ? patterns : [patterns]).some((p) => glob(v, p)));
