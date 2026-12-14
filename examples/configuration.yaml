@@ -3,8 +3,8 @@ title: Device Health
 devices:
   include:
     - integration: shelly
-    - name: "SLZB-*"
-    - name: "Ceiling Pancake"
+    - name: 'SLZB-*'
+    - name: 'Ceiling Pancake'
   # exclude:
   #   - name: "Test *"
 columns:
@@ -12,12 +12,12 @@ columns:
     name: Device temperature
     type: number
     match_mode: multiple
-    multi_layout: horizontal  # horizontal / vertical / expandable
+    multi_layout: horizontal # horizontal / vertical / expandable
     match:
-      - entity: "sensor.*_device_temperature"
-      - entity: "sensor.*_core_chip_temp"
-      - entity: "sensor.*_zigbee_chip_temp"
-      - name: "*Zigbee Chip*"
+      - entity: 'sensor.*_device_temperature'
+      - entity: 'sensor.*_core_chip_temp'
+      - entity: 'sensor.*_zigbee_chip_temp'
+      - name: '*Zigbee Chip*'
         domain: sensor
     decimals: 1
     bar:
@@ -29,19 +29,19 @@ columns:
     #   critical: 80
   - id: overheating
     name: Overheating
-    entity: "binary_sensor.*_overheating"
+    entity: 'binary_sensor.*_overheating'
     type: fault
   - id: overpowering
     name: Overpowering
-    entity: "binary_sensor.*_overpowering"
+    entity: 'binary_sensor.*_overpowering'
     type: fault
   - id: overvoltage
     name: Overvoltage
-    entity: "binary_sensor.*_overvoltage"
+    entity: 'binary_sensor.*_overvoltage'
     type: fault
   - id: overcurrent
     name: Overcurrent
-    entity: "binary_sensor.*_overcurrent"
+    entity: 'binary_sensor.*_overcurrent'
     type: fault
 sort:
   by: device
@@ -50,4 +50,4 @@ show_header: true
 show_summary: true
 show_search: true
 show_filters: true
-default_filter: all  # all (None) / issues / critical / unknown; applies even when filters are hidden
+default_filter: all # all (None) / issues / critical / unknown; applies even when filters are hidden

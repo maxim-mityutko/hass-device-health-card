@@ -15,10 +15,17 @@
     "test:browser": "python -m pytest -q -m \"not performance\"",
     "test:performance": "python -m pytest -q -m performance",
     "test": "npm run build && npm run test:unit && python -m pytest -q",
-    "validate:repository": "node scripts/validate-repository.mjs"
+    "validate:repository": "node scripts/validate-repository.mjs",
+    "lint": "oxlint --type-aware src",
+    "lint:fix": "oxlint --type-aware --fix src",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "esbuild": "0.28.2",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "prettier": "3.10.2",
     "typescript": "7.0.2"
   }
 }

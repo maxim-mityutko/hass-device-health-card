@@ -1,8 +1,15 @@
-import { el } from "../rendering/dom.ts";
-import { button, field } from "./controls.ts";
-import type { PickerOption } from "../types.ts";
-export function picker<T>(labelText: string, placeholder: string, choices: () => PickerOption<T>[], onPick: (value: T) => void, emptyText: string) {
-    const picker = el('div', 'picker'), input = el('input');
+import { el } from '../rendering/dom.ts';
+import { button, field } from './controls.ts';
+import type { PickerOption } from '../types.ts';
+export function picker<T>(
+    labelText: string,
+    placeholder: string,
+    choices: () => PickerOption<T>[],
+    onPick: (value: T) => void,
+    emptyText: string,
+) {
+    const picker = el('div', 'picker'),
+        input = el('input');
     input.type = 'search';
     input.placeholder = placeholder;
     const label = field(labelText, input);
@@ -19,34 +26,33 @@ export function picker<T>(labelText: string, placeholder: string, choices: () =>
         const q = input.value.trim().toLowerCase();
         results.replaceChildren();
         popup.hidden = false;
-        const matches = choices().filter(item => item.search.toLowerCase().includes(q));
-        heading.textContent = matches.length > 30 ? `Showing 30 of ${matches.length} matches — type to narrow` : `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}`;
+        const matches = choices().filter((item) => item.search.toLowerCase().includes(q));
+        heading.textContent =
+            matches.length > 30
+                ? `Showing 30 of ${matches.length} matches — type to narrow`
+                : `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}`;
         for (const item of matches.slice(0, 30)) {
             const resultButton = button('', () => onPick(item.value));
             resultButton.append(el('span', 'result-name', item.name));
-            if (item.details)
-                resultButton.append(el('span', 'hint', item.details));
+            if (item.details) resultButton.append(el('span', 'hint', item.details));
             results.append(resultButton);
         }
-        if (!matches.length)
-            results.append(el('p', 'hint', emptyText));
+        if (!matches.length) results.append(el('p', 'hint', emptyText));
     };
     input.addEventListener('focus', render);
     input.addEventListener('input', render);
     input.addEventListener('click', () => {
-        if (popup.hidden)
-            render();
+        if (popup.hidden) render();
     });
-    picker.addEventListener('keydown', e => {
+    picker.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             e.preventDefault();
             input.focus();
             hide();
         }
     });
-    picker.addEventListener('focusout', e => {
-        if (!picker.contains(e.relatedTarget as Node | null))
-            hide();
+    picker.addEventListener('focusout', (e) => {
+        if (!picker.contains(e.relatedTarget as Node | null)) hide();
     });
     picker.append(label, popup);
     return picker;

@@ -122,16 +122,20 @@ export interface HomeAssistant {
     devices: Record<string, DeviceEntry>;
     entities: Record<string, EntityEntry>;
     states: States;
-    areas?: Record<string, {
-        name: string;
-    }>;
-    labels?: Record<string, {
-        name: string;
-    }>;
+    areas?: Record<
+        string,
+        {
+            name: string;
+        }
+    >;
+    labels?: Record<
+        string,
+        {
+            name: string;
+        }
+    >;
     connection?: object;
-    callWS?: (message: {
-        type: 'config_entries/get';
-    }) => Promise<ConfigEntry[]>;
+    callWS?: (message: { type: 'config_entries/get' }) => Promise<ConfigEntry[]>;
     localize?: (key: string) => string | undefined;
     formatEntityState?: (state: EntityState) => string;
     language?: string;
