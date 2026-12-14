@@ -1,0 +1,29 @@
+name: TypeScript coverage
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  istanbul:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:coverage
+      - run: git diff --exit-code -- dist/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: typescript-coverage
+          include-hidden-files: true
+          path: .artifacts/coverage/
