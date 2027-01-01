@@ -33,7 +33,7 @@
     "istanbul-lib-source-maps": "5.0.6",
     "istanbul-reports": "3.2.0",
     "oxlint": "1.97.0",
-    "oxlint-tsgolint": "7.0.2009",
+    "oxlint-tsgolint": "7.1.2000",
     "prettier": "3.10.2",
     "typescript": "7.0.2"
   }
