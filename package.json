@@ -25,7 +25,7 @@
     "coverage:baseline": "node scripts/coverage-check.mjs --record-baseline"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "esbuild": "0.28.2",
     "istanbul-lib-coverage": "3.2.2",
     "istanbul-lib-instrument": "6.0.3",
